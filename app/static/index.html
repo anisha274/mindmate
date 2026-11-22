@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MindMate</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <div id="crisis" class="crisis hidden" role="alert"></div>
+    <div class="orb-area">
+      <div id="orb" class="orb idle" aria-hidden="true"></div>
+      <p id="status" class="status">Hi, I'm MindMate. How are you feeling today?</p>
+    </div>
+    <section id="chat" class="chat" aria-live="polite"></section>
+    <form id="form" class="input">
+      <input id="text" autocomplete="off" placeholder="Type how you feel..." aria-label="Message">
+      <button type="button" id="mute" title="Voice on/off" aria-label="Toggle voice">🔊</button>
+      <button type="submit">Send</button>
+    </form>
+    <p class="note">MindMate is a support tool, not a doctor. In an emergency call 999.</p>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

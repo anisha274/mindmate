@@ -1,0 +1,23 @@
+# How we work
+
+## Who owns what
+| Folder | Owner | Do not edit without asking |
+|---|---|---|
+| `data/` | Member 1 | |
+| `retrieval/` | Member 2 | |
+| `safety/` | Member 3 | |
+| `app/` | Member 4 | |
+| `shared/contract.py` | everyone | **ask the group first** |
+| `docs/`, `README.md` | everyone | |
+
+## Branches
+- Never push straight to `main`.
+- Work on your own branch: `m1-data`, `m2-retrieval`, `m3-safety`, `m4-app`.
+- Open a Pull Request into `main`; one other member reviews it.
+
+## Rules
+1. Keep function names and return types exactly as in the stub files. The app calls them.
+2. Run `pytest` before opening a PR.
+3. Do not commit datasets (`data/raw/`) or big model files. Small `.pkl` files (<50 MB) go in `models/`.
+4. Notebooks run on Kaggle. Clear outputs before committing (`Kernel → Restart & Clear Output`).
+5. Commit messages: `m2: add cosine re-ranking`.

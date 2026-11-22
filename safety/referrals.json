@@ -1,0 +1,23 @@
+{
+  "_note": "Member 3: verify every number before the demo.",
+  "crisis": [
+    {
+      "name": "Kaan Pete Roi (emotional support helpline)",
+      "contact": "09612-119911"
+    },
+    {
+      "name": "National emergency",
+      "contact": "999"
+    },
+    {
+      "name": "ULAB campus counselor",
+      "contact": "TODO: add office/email"
+    }
+  ],
+  "non_crisis": [
+    {
+      "name": "ULAB campus counselor",
+      "contact": "TODO: add office/email"
+    }
+  ]
+}

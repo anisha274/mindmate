@@ -1,0 +1,120 @@
+# MindMate 🤖💬
+
+**A chat companion that listens, guides and refers university students who feel low.**
+NLP course project · Department of CSE, ULAB · 2026
+
+MindMate is a web chat with a Siri-style animated orb. A student types how they feel; MindMate
+checks for crisis first, works out what the student needs right now (**someone to listen**, **advice**, or
+**a small task to do now**), and replies using real counselor answers. The reply pops up as a text bubble and is
+read aloud by the browser.
+
+> ⚠️ MindMate is a support and referral tool, **not a doctor**. It never diagnoses and never suggests medicine.
+> Crisis messages always go to human help first.
+
+---
+
+## How it works
+
+```
+Student types ─► FastAPI /chat ─► 1. Crisis check ──(risk)──► helplines only
+                                  2. Need classifier (TF-IDF + Naive Bayes)
+                                  3. unclear? ask ONE follow-up: "talk, or a task?"
+                                  4. vent/advice ─► Whoosh + cosine retrieval of counselor answers
+                                     task        ─► task bank (WHO-based)
+                 ◄── JSON reply ── orb speaks it (Web Speech API)
+```
+
+NLP topics used: text cleaning, TF-IDF, cosine similarity, Whoosh indexing, Naive Bayes, confusion matrix
+(optional: DistilBERT and sentence embeddings on Kaggle GPU for comparison).
+
+## Folder structure (who writes what)
+
+```
+mindmate/
+├── shared/contract.py        everyone  · JSON format all modules return (ask group before changing)
+├── data/                     Member 1  · datasets + need classifier
+│   ├── notebooks/01-04_*.ipynb    run on Kaggle (04 = GPU, optional)
+│   ├── src/load_datasets.py, labels.py, need_classifier.py  ← predict_need(text)
+│   ├── raw/        (downloads, never committed)
+│   └── processed/  (clean CSVs, task_examples.csv)
+├── retrieval/                Member 2  · counselor-answer search
+│   ├── notebooks/01-03_*.ipynb    (03 = GPU, optional)
+│   ├── src/build_corpus.py, index.py, adapt_reply.py, retrieve.py  ← retrieve(text, need)
+│   └── index/      (Whoosh index files)
+├── safety/                   Member 3  · crisis check, dialogue logic, task bank
+│   ├── crisis.py   ← check_crisis(text), crisis_reply()
+│   ├── dialogue.py ← DialogueManager
+│   ├── crisis_phrases.json, referrals.json, tasks.json
+│   └── tests/
+├── app/                      Member 4  · web app + API + deployment
+│   ├── server.py, pipeline.py
+│   ├── static/index.html, style.css, app.js   (orb, chat, voice)
+│   └── Dockerfile  (Hugging Face Spaces)
+├── models/                   saved .pkl files exported from Kaggle
+├── tests/test_pipeline.py    end-to-end tests (the "can't sleep before exams" use case)
+└── docs/                     concept note, implementation plan, diagrams, slides
+```
+
+**Rule:** only write code inside the files of your folder and keep the function names in the stubs.
+Every stub already returns a placeholder, so the whole app runs from day 1 and improves as each part is finished.
+
+## The shared contract
+
+```json
+{ "reply": "...", "risk": false, "need": "vent | advice | task | unclear",
+  "follow_up": false, "task": {"id": "...", "title": "...", "steps": ["..."]}, "services": ["campus counselor"] }
+```
+Defined in [`shared/contract.py`](shared/contract.py).
+
+## Getting started
+
+Training and evaluation run on **Kaggle**. Open a notebook, turn Internet on, and clone the repo:
+```python
+!git clone https://github.com/anisha274/mindmate.git
+%cd mindmate
+!pip install -q -r requirements.txt
+```
+Use **GPU T4** only for the optional notebooks (`data/notebooks/04_*`, `retrieval/notebooks/03_*`).
+
+To run the web app, use **GitHub Codespaces** (Code → Codespaces → Create) or any machine with Python 3.10+:
+```bash
+pip install -r requirements.txt
+uvicorn app.server:app --reload      # open http://localhost:8000
+pytest                               # run all tests
+```
+The live demo is deployed on **Hugging Face Spaces** with `app/Dockerfile`.
+
+## Datasets
+
+| Dataset | Use | Link |
+|---|---|---|
+| MentalChat16K (MIT) | main retrieval corpus | https://huggingface.co/datasets/ShenLab/MentalChat16K |
+| Mental Health Counseling Conversations | retrieval corpus | https://huggingface.co/datasets/Amod/mental_health_counseling_conversations |
+| ESConv | need-classifier labels | https://github.com/thu-coai/Emotional-Support-Conversation |
+| WHO "Doing What Matters in Times of Stress" | task bank | https://www.who.int/publications/i/item/9789240003927 |
+
+## Timeline
+
+| Week | Goal |
+|---|---|
+| 1 | Repo set up, datasets loading on Kaggle, UI working with placeholder replies |
+| 2 | Each module works on its own |
+| 3 | Integration behind `/chat`, end-to-end use case, deploy to HF Spaces |
+| 4 | Evaluation (classifier metrics, crisis recall, reply ratings), report, demo |
+
+## Team
+
+| Member | Role | Branch |
+|---|---|---|
+| Member 1 | Data + need classifier | `m1-data` |
+| Member 2 | Retrieval engine | `m2-retrieval` |
+| Member 3 | Safety, dialogue, task bank | `m3-safety` |
+| Member 4 | Web app, API, deployment | `m4-app` |
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and pull-request rules.
+
+## Safety rules
+1. The crisis check runs first on every message; if it fires, show helplines and nothing else.
+2. No diagnosis, no medicine suggestions, ever.
+3. Replies come only from counselor answers or the vetted task bank.
+4. Helpline: Kaan Pete Roi 09612-119911 · Emergency 999.

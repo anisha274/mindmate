@@ -1,0 +1,49 @@
+[
+  {
+    "id": "breathing_box",
+    "title": "Slow breathing",
+    "steps": [
+      "Breathe in for 4 seconds",
+      "Hold for 4 seconds",
+      "Breathe out for 4 seconds",
+      "Repeat 4 times"
+    ],
+    "tags": [
+      "stress",
+      "sleep",
+      "panic"
+    ],
+    "source": "WHO Doing What Matters in Times of Stress"
+  },
+  {
+    "id": "three_line_plan",
+    "title": "3-line plan for tomorrow",
+    "steps": [
+      "Write the one most important task",
+      "Write one small easy task",
+      "Write one thing you will do for yourself"
+    ],
+    "tags": [
+      "exam",
+      "study",
+      "overwhelmed"
+    ],
+    "source": "TODO"
+  },
+  {
+    "id": "grounding_54321",
+    "title": "5-4-3-2-1 grounding",
+    "steps": [
+      "Name 5 things you can see",
+      "4 you can touch",
+      "3 you can hear",
+      "2 you can smell",
+      "1 you can taste"
+    ],
+    "tags": [
+      "anxiety",
+      "panic"
+    ],
+    "source": "WHO Doing What Matters in Times of Stress"
+  }
+]
