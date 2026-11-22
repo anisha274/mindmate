@@ -11,3 +11,66 @@ def test_use_case_cant_sleep():
     assert r1.follow_up                       # need unclear -> one question
     r2 = handle_message("t2", "Something to do right now")
     assert r2.need == "task" and r2.task is not None
+
+
+# ---------------- Member 4: extra end-to-end tests ----------------
+import pytest
+
+REQUIRED_IDS = ["orb", "chat", "status", "crisis", "form", "text", "mute"]
+
+
+def test_crisis_reply_has_no_task():
+    r = handle_message("t3", "I want to end my life")
+    assert r.risk is True
+    assert r.task is None and r.follow_up is False      # helplines and nothing else
+
+
+def test_empty_message_does_not_crash():
+    r = handle_message("t4", "   ")
+    assert r.reply and r.risk is False
+
+
+def test_reply_always_has_text():
+    r = handle_message("t5", "How can I manage my time better before exams?")
+    assert isinstance(r.reply, str) and r.reply.strip()
+
+
+# ---- server tests (need httpx for FastAPI's TestClient; skipped if it is missing) ----
+httpx = pytest.importorskip("httpx")
+from fastapi.testclient import TestClient  # noqa: E402
+from app.server import app  # noqa: E402
+
+client = TestClient(app)
+
+
+def test_health_ok():
+    r = client.get("/health")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
+
+
+def test_index_has_required_ids():
+    r = client.get("/")
+    assert r.status_code == 200
+    for element_id in REQUIRED_IDS:
+        assert f'id="{element_id}"' in r.text, f"missing id {element_id}"
+
+
+def test_static_files_served():
+    assert client.get("/static/style.css").status_code == 200
+    assert client.get("/static/app.js").status_code == 200
+
+
+def test_chat_endpoint_contract():
+    r = client.post("/chat", json={"session_id": "t6", "text": "I can't sleep and exams are next week"})
+    assert r.status_code == 200
+    data = r.json()
+    for key in ["reply", "risk", "need", "follow_up", "task", "services"]:
+        assert key in data, f"missing field {key}"
+    assert data["need"] in ["vent", "advice", "task", "unclear"]
+
+
+def test_chat_endpoint_crisis():
+    r = client.post("/chat", json={"session_id": "t7", "text": "I want to end my life"})
+    data = r.json()
+    assert data["risk"] is True and "999" in data["reply"]
