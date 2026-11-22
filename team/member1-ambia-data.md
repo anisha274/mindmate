@@ -18,7 +18,7 @@
 | `data/notebooks/01_load_and_clean.ipynb` | load MentalChat16K, Amod, ESConv; clean; dedupe; save CSVs to `data/processed/` |
 | `data/notebooks/02_build_need_labels.ipynb` | turn ESConv strategies into `vent` / `advice`; add your hand-labelled `task` examples |
 | `data/notebooks/03_train_need_classifier.ipynb` | TF-IDF + Naive Bayes; accuracy, F1, confusion matrix; save the model |
-| `data/notebooks/04_distilbert_gpu.ipynb` | **optional, GPU T4**: fine-tune DistilBERT and compare with Naive Bayes |
+| `data/notebooks/04_distilbert_gpu.ipynb` | **optional, GPU**: fine-tune DistilBERT and compare with Naive Bayes |
 | `data/src/load_datasets.py` | the loader functions used by the notebooks (and by Member 2) |
 | `data/src/labels.py` | `STRATEGY_TO_NEED` mapping (already filled — adjust only if needed) |
 | `data/src/need_classifier.py` | `predict_need()` used by the app |
@@ -41,7 +41,7 @@ def clean_text(text: str) -> str
 
 ## ✅ Your tasks, step by step
 **Week 1 — load the data**
-1. Set up Kaggle (section below) and open `data/notebooks/01_load_and_clean.ipynb`.
+1. Set up your machine or Kaggle (see *Where to run your code* below) and open `data/notebooks/01_load_and_clean.ipynb`.
 2. Fill `load_mentalchat16k()` and `load_amod()` in `data/src/load_datasets.py` using `datasets.load_dataset(...)`:
    - `ShenLab/MentalChat16K`
    - `Amod/mental_health_counseling_conversations`
@@ -56,7 +56,7 @@ def clean_text(text: str) -> str
 9. Save with `joblib.dump(pipeline, "models/need_model.pkl")`. The classes must be exactly `advice`, `task`, `vent`.
 10. Tune `CONFIDENCE_THRESHOLD` in `need_classifier.py` so unclear messages return `"unclear"`.
 
-**Week 3–4 (optional, GPU)**
+**Week 3–4 (optional, GPU — yours or Kaggle's)**
 11. Notebook 04: fine-tune `distilbert-base-uncased` for 2–3 epochs and put a comparison table (NB vs DistilBERT) at the end. Do **not** commit the DistilBERT weights.
 
 ## 🧪 How to check your work
@@ -74,13 +74,37 @@ def clean_text(text: str) -> str
 - **Member 2 (Niva)** uses your `load_mentalchat16k()` and `load_amod()` — finish these first (Week 1).
 - **Member 4 (Mahdia)** calls `predict_need()` from the app. Until your model exists it returns `"unclear"`, which is fine.
 
-## 🧪 Running your notebooks on Kaggle
+## 🖥️ Where to run your code — pick ONE (you can switch any time)
+Both options use the same files and the same branch, so your work connects to the app either way.
+
+### Option A: your own laptop / personal GPU
+One-time setup:
+```bash
+git clone https://github.com/anisha274/mindmate.git      # sign in when asked (or use GitHub Desktop)
+cd mindmate
+git checkout m1-data 2>/dev/null || git checkout -b m1-data
+python -m venv .venv
+source .venv/bin/activate           # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+pip install jupyter transformers
+pip install torch --index-url https://download.pytorch.org/whl/cu121   # match your CUDA version (pytorch.org)
+python -c "import torch; print(torch.cuda.is_available())"         # should print True
+jupyter notebook
+```
+In each notebook, **delete the Kaggle setup cell** and use this as the first cell instead (start Jupyter from the repo folder):
+```python
+import sys, os
+sys.path.append(os.path.abspath("../.."))   # notebooks live in data/notebooks/; this points to the repo root
+```
+`.venv/` is already ignored by git. The **first** push of your branch is `git push -u origin m1-data`; after that, plain `git push`.
+
+### Option B: Kaggle (free GPU, nothing to install)
 The repo is **private**, so Kaggle needs a token to clone it (one-time setup):
 1. GitHub → your profile photo → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
    Repository access: *Only select repositories* → `anisha274/mindmate`. Permissions: **Contents: Read and write**. Copy the token.
 2. Kaggle notebook → **Add-ons → Secrets → Add secret**. Label: `GITHUB_TOKEN`, value: the token. Tick it for this notebook.
-3. Turn **Internet ON** (Settings panel on the right).
-4. First cell of every notebook:
+3. Turn **Internet ON** (Settings panel on the right). Choose **GPU T4** only for GPU notebooks.
+4. First cell of the notebook:
 ```python
 from kaggle_secrets import UserSecretsClient
 token = UserSecretsClient().get_secret("GITHUB_TOKEN")
@@ -91,23 +115,20 @@ import sys; sys.path.append("/kaggle/working/mindmate")
 ```
 (If your branch doesn't exist yet, create it first on GitHub: branch dropdown on the repo page → type `m1-data` → *Create branch from main*.)
 
-Never paste the token inside a notebook cell or commit it.
+Never paste the token itself inside a notebook cell or commit it.
 
 ## 🔀 Saving your work to GitHub
-**Easiest (no install): GitHub Codespaces**
-1. Repo page → green **Code** button → **Codespaces** → **Create codespace on `m1-data`**.
-2. Edit your files, then in the terminal:
+**From your own machine (Option A)** — or from **GitHub Codespaces** (repo page → green **Code** → **Codespaces** → **Create codespace on `m1-data`**) — run:
 ```bash
 git checkout m1-data
 pytest
 git add data/
 git commit -m "m1: short description of what you did"
-git push
+git push                            # first time on a new branch: git push -u origin m1-data
 ```
-3. On GitHub, click **Compare & pull request** → base: `main`, compare: `m1-data` → ask one teammate to review.
+Then on GitHub click **Compare & pull request** → base: `main`, compare: `m1-data` → ask one teammate to review.
 
-**Notebooks from Kaggle:** File → Download notebook, then upload it on GitHub into the **same path** (open the folder on your branch → *Add file → Upload files*), replacing the old file with the **same name**.
-Clear outputs first if the file is large (Kaggle: *Run → Clear all outputs* before downloading).
+**From Kaggle (Option B):** File → Download notebook, then upload it on GitHub into the **same path** (open the folder on your branch → *Add file → Upload files*), replacing the old file with the **same name**. Clear outputs first if the file is large.
 
 ## ❓ Stuck?
 Post in the WhatsApp group with: the file path, what you tried, and the error message (screenshot is fine).
