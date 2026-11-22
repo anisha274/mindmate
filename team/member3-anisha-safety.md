@@ -74,13 +74,29 @@ class DialogueManager:
 - **Member 4 (Mahdia)** calls all of these from `app/pipeline.py`. Do not change method names or JSON keys.
 - **Everyone**: crisis safety is checked in the demo first.
 
-## 🧪 Running your notebooks on Kaggle
+## 🖥️ Where to run your code — pick ONE (you can switch any time)
+Both options use the same files and the same branch, so your work connects to the app either way.
+
+### Option A: your own laptop / personal GPU
+One-time setup:
+```bash
+git clone https://github.com/anisha274/mindmate.git      # sign in when asked (or use GitHub Desktop)
+cd mindmate
+git checkout m3-safety 2>/dev/null || git checkout -b m3-safety
+python -m venv .venv
+source .venv/bin/activate           # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+You have no notebooks; just edit the files and run `pytest`. A GPU is not needed for your part (an optional risk classifier trains on CPU in seconds).
+`.venv/` is already ignored by git. The **first** push of your branch is `git push -u origin m3-safety`; after that, plain `git push`.
+
+### Option B: Kaggle (free GPU, nothing to install)
 The repo is **private**, so Kaggle needs a token to clone it (one-time setup):
 1. GitHub → your profile photo → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
    Repository access: *Only select repositories* → `anisha274/mindmate`. Permissions: **Contents: Read and write**. Copy the token.
 2. Kaggle notebook → **Add-ons → Secrets → Add secret**. Label: `GITHUB_TOKEN`, value: the token. Tick it for this notebook.
-3. Turn **Internet ON** (Settings panel on the right).
-4. First cell of every notebook:
+3. Turn **Internet ON** (Settings panel on the right). Choose **GPU T4** only for GPU notebooks.
+4. First cell of the notebook:
 ```python
 from kaggle_secrets import UserSecretsClient
 token = UserSecretsClient().get_secret("GITHUB_TOKEN")
@@ -91,23 +107,20 @@ import sys; sys.path.append("/kaggle/working/mindmate")
 ```
 (If your branch doesn't exist yet, create it first on GitHub: branch dropdown on the repo page → type `m3-safety` → *Create branch from main*.)
 
-Never paste the token inside a notebook cell or commit it.
+Never paste the token itself inside a notebook cell or commit it.
 
 ## 🔀 Saving your work to GitHub
-**Easiest (no install): GitHub Codespaces**
-1. Repo page → green **Code** button → **Codespaces** → **Create codespace on `m3-safety`**.
-2. Edit your files, then in the terminal:
+**From your own machine (Option A)** — or from **GitHub Codespaces** (repo page → green **Code** → **Codespaces** → **Create codespace on `m3-safety`**) — run:
 ```bash
 git checkout m3-safety
 pytest
 git add safety/
 git commit -m "m3: short description of what you did"
-git push
+git push                            # first time on a new branch: git push -u origin m3-safety
 ```
-3. On GitHub, click **Compare & pull request** → base: `main`, compare: `m3-safety` → ask one teammate to review.
+Then on GitHub click **Compare & pull request** → base: `main`, compare: `m3-safety` → ask one teammate to review.
 
-**Notebooks from Kaggle:** File → Download notebook, then upload it on GitHub into the **same path** (open the folder on your branch → *Add file → Upload files*), replacing the old file with the **same name**.
-Clear outputs first if the file is large (Kaggle: *Run → Clear all outputs* before downloading).
+**From Kaggle (Option B):** File → Download notebook, then upload it on GitHub into the **same path** (open the folder on your branch → *Add file → Upload files*), replacing the old file with the **same name**. Clear outputs first if the file is large.
 
 ## ❓ Stuck?
 Post in the WhatsApp group with: the file path, what you tried, and the error message (screenshot is fine).
