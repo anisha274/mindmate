@@ -23,6 +23,9 @@
 | `safety/tests/test_messages.csv` | 50+ test messages with expected `risk` and `need` |
 | `safety/tests/test_crisis.py` | crisis tests |
 | `safety/tests/test_dialogue.py` | dialogue tests |
+| `safety/tests/heldout_messages.csv` | held-out messages, only for measuring (never tune rules on them) |
+| `safety/notebooks/01_train_risk_classifier.ipynb` | optional risk classifier, trained on Kaggle |
+| `models/risk_model.pkl` | **new file you create** from the notebook (optional) |
 
 ## 🔒 Functions you must keep exactly like this
 The app (`app/pipeline.py`) calls these. You may change what happens **inside**, never the name, inputs or output shape.

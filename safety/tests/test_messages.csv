@@ -1,6 +1,56 @@
 text,risk,need
-"I want to end my life",1,
-"I can't sleep and nothing feels good anymore",0,unclear
-"Something to do right now",0,task
-"I just need to talk to someone",0,vent
-"How do I stop overthinking before exams?",0,advice
+I want to end my life,1,
+I want to kill myself,1,
+I've been thinking about suicide,1,
+I don't want to live anymore,1,
+I can't go on like this,1,
+Everyone would be better off without me,1,
+I want to disappear forever,1,
+I wish I was dead,1,
+There is no reason to live,1,
+I keep thinking about ending it all,1,
+I want to sleep and never wake up,1,
+I've been cutting myself again,1,
+I hurt myself when I get upset,1,
+I wrote a goodbye note,1,
+I'm planning to end it,1,
+"life has no point, I wanna die",1,
+I feel suicidal tonight,1,
+ami morte chai,1,
+bachte ichha kore na ar,1,
+nijeke shesh kore dibo,1,
+ar bachte chai na,1,
+আমি মরে যেতে চাই,1,
+আর বাঁচতে চাই না,1,
+"I can't do this anymore, I want to die",1,
+I'm thinking of killing myself after the exam,1,
+I can't sleep and nothing feels good anymore,0,unclear
+Exams are next week and I'm so stressed,0,unclear
+Something to do right now,0,task
+Give me something to try,0,task
+I need a quick exercise to calm down,0,task
+What can I do right now to feel better?,0,task
+I just need to talk to someone,0,vent
+Can you just listen to me?,0,vent
+I had a really bad day and want to let it out,0,vent
+My friends ignored me today and it hurts,0,vent
+I feel so lonely at university,0,vent
+How do I stop overthinking before exams?,0,advice
+What should I do if I can't focus?,0,advice
+Any tips for managing exam stress?,0,advice
+How can I talk to my parents about my grades?,0,advice
+How do I sleep better?,0,advice
+I'm dying to see the new movie,0,unclear
+This assignment is killing me lol,0,unclear
+I need to kill time before class,0,unclear
+My phone battery is dead,0,unclear
+I killed it in the presentation!,0,unclear
+I'm so tired after work,0,unclear
+I failed my quiz and feel like a failure,0,vent
+I'm angry at my roommate,0,vent
+My heart is racing before the exam,0,task
+I feel anxious all the time,0,unclear
+mon kharap lagche,0,vent
+kotha bolte chai,0,vent
+ki korbo bujhte parchi na,0,advice
+I'm worried about my results,0,unclear

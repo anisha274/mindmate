@@ -10,40 +10,307 @@
     ],
     "tags": [
       "stress",
+      "anxiety",
+      "panic",
       "sleep",
-      "panic"
-    ],
-    "source": "WHO Doing What Matters in Times of Stress"
-  },
-  {
-    "id": "three_line_plan",
-    "title": "3-line plan for tomorrow",
-    "steps": [
-      "Write the one most important task",
-      "Write one small easy task",
-      "Write one thing you will do for yourself"
-    ],
-    "tags": [
       "exam",
-      "study",
       "overwhelmed"
     ],
-    "source": "TODO"
+    "source": "NHS Every Mind Matters"
   },
   {
     "id": "grounding_54321",
     "title": "5-4-3-2-1 grounding",
     "steps": [
       "Name 5 things you can see",
-      "4 you can touch",
-      "3 you can hear",
-      "2 you can smell",
-      "1 you can taste"
+      "Name 4 things you can touch",
+      "Name 3 things you can hear",
+      "Name 2 things you can smell",
+      "Name 1 thing you can taste"
     ],
     "tags": [
       "anxiety",
-      "panic"
+      "panic",
+      "overwhelmed"
     ],
-    "source": "WHO Doing What Matters in Times of Stress"
+    "source": "WHO, Doing What Matters in Times of Stress (2020)"
+  },
+  {
+    "id": "drop_anchor",
+    "title": "Drop the anchor",
+    "steps": [
+      "Notice the thoughts and feelings you have right now",
+      "Press your feet into the floor and sit up straight",
+      "Look around and name 3 things you see",
+      "Notice that you are here, right now"
+    ],
+    "tags": [
+      "anxiety",
+      "stress",
+      "overwhelmed",
+      "angry"
+    ],
+    "source": "WHO, Doing What Matters in Times of Stress (2020)"
+  },
+  {
+    "id": "name_the_feeling",
+    "title": "Name the feeling",
+    "steps": [
+      "Pause for a moment",
+      "Say to yourself: I am noticing that I feel ... (for example: worried, sad)",
+      "Take one slow breath and let the feeling be there"
+    ],
+    "tags": [
+      "low",
+      "sad",
+      "anxiety",
+      "angry"
+    ],
+    "source": "WHO, Doing What Matters in Times of Stress (2020)"
+  },
+  {
+    "id": "three_line_plan",
+    "title": "3-line plan for tomorrow",
+    "steps": [
+      "Write the one most important task",
+      "Write one small, easy task",
+      "Write one thing you will do for yourself"
+    ],
+    "tags": [
+      "exam",
+      "study",
+      "overwhelmed",
+      "sleep"
+    ],
+    "source": "Adapted from WHO, Doing What Matters in Times of Stress (2020): acting on your values"
+  },
+  {
+    "id": "tiny_step",
+    "title": "Make it tiny",
+    "steps": [
+      "Pick the task you are avoiding",
+      "Write the smallest first step (for example: open the notes)",
+      "Do only that step for 5 minutes"
+    ],
+    "tags": [
+      "exam",
+      "study",
+      "overwhelmed",
+      "low"
+    ],
+    "source": "WHO, Doing What Matters in Times of Stress (2020)"
+  },
+  {
+    "id": "focus_25",
+    "title": "25-minute focus block",
+    "steps": [
+      "Put your phone in another room",
+      "Set a timer for 25 minutes and study one topic",
+      "Take a 5-minute break: stand up, drink water"
+    ],
+    "tags": [
+      "exam",
+      "study",
+      "focus"
+    ],
+    "source": "Pomodoro Technique (Francesco Cirillo)"
+  },
+  {
+    "id": "worry_time",
+    "title": "Park your worries",
+    "steps": [
+      "Write down every worry on paper",
+      "Choose a 15-minute 'worry time' later today",
+      "When a worry comes back, tell it: later, at worry time"
+    ],
+    "tags": [
+      "anxiety",
+      "sleep",
+      "overthinking",
+      "exam"
+    ],
+    "source": "NHS Every Mind Matters"
+  },
+  {
+    "id": "wind_down",
+    "title": "Wind down for sleep",
+    "steps": [
+      "Put screens away 30 minutes before bed",
+      "Dim the lights and do something calm (stretch, read)",
+      "Go to bed at the same time tonight"
+    ],
+    "tags": [
+      "sleep",
+      "tired"
+    ],
+    "source": "NHS Every Mind Matters"
+  },
+  {
+    "id": "cant_sleep",
+    "title": "If you can't fall asleep",
+    "steps": [
+      "If you are still awake after about 20 minutes, get up",
+      "Do something quiet in dim light until you feel sleepy",
+      "Go back to bed; keep the phone away"
+    ],
+    "tags": [
+      "sleep"
+    ],
+    "source": "NHS Every Mind Matters"
+  },
+  {
+    "id": "muscle_relax",
+    "title": "Relax your muscles",
+    "steps": [
+      "Squeeze your hands into fists for 5 seconds, then let go",
+      "Lift your shoulders to your ears for 5 seconds, then drop them",
+      "Notice how your body feels softer"
+    ],
+    "tags": [
+      "stress",
+      "anxiety",
+      "sleep",
+      "angry"
+    ],
+    "source": "NHS Every Mind Matters"
+  },
+  {
+    "id": "short_walk",
+    "title": "A 10-minute walk",
+    "steps": [
+      "Stand up and put on your shoes",
+      "Walk for 10 minutes, indoors or outside",
+      "Notice 3 things around you while you walk"
+    ],
+    "tags": [
+      "low",
+      "sad",
+      "stress",
+      "tired",
+      "angry"
+    ],
+    "source": "NHS Every Mind Matters"
+  },
+  {
+    "id": "water_stretch",
+    "title": "Water and stretch",
+    "steps": [
+      "Drink a glass of water",
+      "Stretch your arms up for 10 seconds",
+      "Roll your shoulders 5 times"
+    ],
+    "tags": [
+      "tired",
+      "stress",
+      "focus"
+    ],
+    "source": "NHS Every Mind Matters"
+  },
+  {
+    "id": "message_friend",
+    "title": "Reach out to one person",
+    "steps": [
+      "Think of one person you trust",
+      "Send them a short message: Hey, can we talk for a bit?",
+      "It's okay to say you're having a hard day"
+    ],
+    "tags": [
+      "lonely",
+      "low",
+      "sad"
+    ],
+    "source": "WHO, Doing What Matters in Times of Stress (2020)"
+  },
+  {
+    "id": "kind_words",
+    "title": "Be kind to yourself",
+    "steps": [
+      "Imagine a friend feeling what you feel",
+      "Write what you would say to them",
+      "Now read those words to yourself"
+    ],
+    "tags": [
+      "low",
+      "sad",
+      "guilt",
+      "exam"
+    ],
+    "source": "WHO, Doing What Matters in Times of Stress (2020)"
+  },
+  {
+    "id": "three_good_things",
+    "title": "Three good things",
+    "steps": [
+      "Write 3 small things that went okay today",
+      "Next to each, write why it happened",
+      "Keep the list for tomorrow"
+    ],
+    "tags": [
+      "low",
+      "sad",
+      "sleep"
+    ],
+    "source": "NHS Every Mind Matters"
+  },
+  {
+    "id": "calm_music",
+    "title": "One calm song",
+    "steps": [
+      "Choose one calm song you like",
+      "Listen with your eyes closed",
+      "Breathe slowly until the song ends"
+    ],
+    "tags": [
+      "stress",
+      "anxiety",
+      "sad",
+      "angry"
+    ],
+    "source": "NHS Every Mind Matters"
+  },
+  {
+    "id": "values_step",
+    "title": "Do one thing that matters",
+    "steps": [
+      "Ask yourself: what kind of person do I want to be today?",
+      "Pick one small action that fits (for example: help someone, finish one page)",
+      "Do it in the next hour"
+    ],
+    "tags": [
+      "low",
+      "overwhelmed",
+      "lonely"
+    ],
+    "source": "WHO, Doing What Matters in Times of Stress (2020)"
+  },
+  {
+    "id": "cool_down",
+    "title": "Cool down when angry",
+    "steps": [
+      "Step away from the situation for a few minutes",
+      "Breathe out slowly, longer than you breathe in, 5 times",
+      "Come back when your body feels calmer"
+    ],
+    "tags": [
+      "angry",
+      "stress"
+    ],
+    "source": "NHS Every Mind Matters"
+  },
+  {
+    "id": "make_room",
+    "title": "Make room for the feeling",
+    "steps": [
+      "Notice where you feel it in your body",
+      "Breathe into that place, slowly",
+      "Tell yourself: this feeling is hard, and I can let it be here for a moment"
+    ],
+    "tags": [
+      "anxiety",
+      "sad",
+      "low",
+      "overwhelmed"
+    ],
+    "source": "WHO, Doing What Matters in Times of Stress (2020)"
   }
 ]

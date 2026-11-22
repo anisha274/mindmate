@@ -1,23 +1,32 @@
 {
-  "_note": "Member 3: verify every number before the demo.",
+  "_note": "Owner: Member 3 (Anisha). Checked 22 Nov 2026 from kaanpeteroi.org (helpline 09612-119911, 3pm-3am every day) and sao.ulab.edu.bd (Counseling Center phone, office hours). Re-check before the demo.",
   "crisis": [
     {
-      "name": "Kaan Pete Roi (emotional support helpline)",
-      "contact": "09612-119911"
+      "name": "Kaan Pete Roi (emotional support and suicide prevention helpline)",
+      "contact": "09612-119911",
+      "hours": "3pm-3am every day"
     },
     {
       "name": "National emergency",
-      "contact": "999"
+      "contact": "999",
+      "hours": "24/7"
     },
     {
-      "name": "ULAB campus counselor",
-      "contact": "TODO: add office/email"
+      "name": "ULAB Counseling Center (Student Affairs Office)",
+      "contact": "+880 1709-632454",
+      "hours": "Sun-Thu 9am-5pm, SAO in front of Building A"
     }
   ],
   "non_crisis": [
     {
-      "name": "ULAB campus counselor",
-      "contact": "TODO: add office/email"
+      "name": "ULAB Counseling Center (Student Affairs Office)",
+      "contact": "+880 1709-632454",
+      "hours": "Sun-Thu 9am-5pm, SAO in front of Building A"
+    },
+    {
+      "name": "Kaan Pete Roi (someone to listen)",
+      "contact": "09612-119911",
+      "hours": "3pm-3am every day"
     }
   ]
 }
