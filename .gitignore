@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+.DS_Store
+# raw datasets are downloaded, never committed
+data/raw/
+# large model files are exported from Kaggle; commit only small ones (<50 MB)
+models/*.bin
+models/*.pt
+models/*.safetensors
+# Whoosh index is rebuilt from the corpus
+retrieval/index/
