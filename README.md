@@ -25,7 +25,7 @@ Student types ─► FastAPI /chat ─► 1. Crisis check ──(risk)──► 
 ```
 
 NLP topics used: text cleaning, TF-IDF, cosine similarity, Whoosh indexing, Naive Bayes, confusion matrix
-(optional: DistilBERT and sentence embeddings on Kaggle GPU for comparison).
+(optional: DistilBERT and sentence embeddings on a GPU, yours or Kaggle's, for comparison).
 
 ## Folder structure (who writes what)
 
@@ -33,7 +33,7 @@ NLP topics used: text cleaning, TF-IDF, cosine similarity, Whoosh indexing, Naiv
 mindmate/
 ├── shared/contract.py        everyone  · JSON format all modules return (ask group before changing)
 ├── data/                     Member 1  · datasets + need classifier
-│   ├── notebooks/01-04_*.ipynb    run on Kaggle (04 = GPU, optional)
+│   ├── notebooks/01-04_*.ipynb    own machine or Kaggle (04 = GPU, optional)
 │   ├── src/load_datasets.py, labels.py, need_classifier.py  ← predict_need(text)
 │   ├── raw/        (downloads, never committed)
 │   └── processed/  (clean CSVs, task_examples.csv)
@@ -50,7 +50,7 @@ mindmate/
 │   ├── server.py, pipeline.py
 │   ├── static/index.html, style.css, app.js   (orb, chat, voice)
 │   └── Dockerfile  (Hugging Face Spaces)
-├── models/                   saved .pkl files exported from Kaggle
+├── models/                   saved .pkl files (from your machine or Kaggle)
 ├── tests/test_pipeline.py    end-to-end tests (the "can't sleep before exams" use case)
 ├── team/                     one step-by-step guide per member (start here!)
 └── docs/                     concept note, implementation plan, diagrams, slides
@@ -69,8 +69,9 @@ Defined in [`shared/contract.py`](shared/contract.py).
 
 ## Getting started
 
-Training and evaluation run on **Kaggle**. The repo is private, so each member clones it with their own GitHub token
-stored in Kaggle Secrets as `GITHUB_TOKEN` (step-by-step in your guide in [`team/`](team/)):
+Training and evaluation run **either on your own laptop/GPU or on Kaggle** — each guide in [`team/`](team/) has both options.
+On your own machine: `git clone`, `pip install -r requirements.txt`, done. On Kaggle the repo is private, so clone it with your
+own GitHub token stored in Kaggle Secrets as `GITHUB_TOKEN`:
 ```python
 from kaggle_secrets import UserSecretsClient
 token = UserSecretsClient().get_secret("GITHUB_TOKEN")
@@ -78,9 +79,9 @@ token = UserSecretsClient().get_secret("GITHUB_TOKEN")
 %cd /kaggle/working/mindmate
 !pip install -q -r requirements.txt
 ```
-Use **GPU T4** only for the optional notebooks (`data/notebooks/04_*`, `retrieval/notebooks/03_*`).
+Use a GPU (yours or Kaggle's T4) only for the optional notebooks (`data/notebooks/04_*`, `retrieval/notebooks/03_*`).
 
-To run the web app, use **GitHub Codespaces** (Code → Codespaces → Create) or any machine with Python 3.10+:
+To run the web app, use your own laptop with Python 3.10+ or **GitHub Codespaces** (Code → Codespaces → Create):
 ```bash
 pip install -r requirements.txt
 uvicorn app.server:app --reload      # open http://localhost:8000
@@ -101,7 +102,7 @@ The live demo is deployed on **Hugging Face Spaces** with `app/Dockerfile`.
 
 | Week | Goal |
 |---|---|
-| 1 | Repo set up, datasets loading on Kaggle, UI working with placeholder replies |
+| 1 | Repo set up, datasets loading, UI working with placeholder replies |
 | 2 | Each module works on its own |
 | 3 | Integration behind `/chat`, end-to-end use case, deploy to HF Spaces |
 | 4 | Evaluation (classifier metrics, crisis recall, reply ratings), report, demo |
