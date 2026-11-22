@@ -52,6 +52,7 @@ mindmate/
 │   └── Dockerfile  (Hugging Face Spaces)
 ├── models/                   saved .pkl files exported from Kaggle
 ├── tests/test_pipeline.py    end-to-end tests (the "can't sleep before exams" use case)
+├── team/                     one step-by-step guide per member (start here!)
 └── docs/                     concept note, implementation plan, diagrams, slides
 ```
 
@@ -68,10 +69,13 @@ Defined in [`shared/contract.py`](shared/contract.py).
 
 ## Getting started
 
-Training and evaluation run on **Kaggle**. Open a notebook, turn Internet on, and clone the repo:
+Training and evaluation run on **Kaggle**. The repo is private, so each member clones it with their own GitHub token
+stored in Kaggle Secrets as `GITHUB_TOKEN` (step-by-step in your guide in [`team/`](team/)):
 ```python
-!git clone https://github.com/anisha274/mindmate.git
-%cd mindmate
+from kaggle_secrets import UserSecretsClient
+token = UserSecretsClient().get_secret("GITHUB_TOKEN")
+!git clone https://{token}@github.com/anisha274/mindmate.git /kaggle/working/mindmate
+%cd /kaggle/working/mindmate
 !pip install -q -r requirements.txt
 ```
 Use **GPU T4** only for the optional notebooks (`data/notebooks/04_*`, `retrieval/notebooks/03_*`).
@@ -104,12 +108,12 @@ The live demo is deployed on **Hugging Face Spaces** with `app/Dockerfile`.
 
 ## Team
 
-| Member | Role | Branch |
-|---|---|---|
-| Member 1 | Data + need classifier | `m1-data` |
-| Member 2 | Retrieval engine | `m2-retrieval` |
-| Member 3 | Safety, dialogue, task bank | `m3-safety` |
-| Member 4 | Web app, API, deployment | `m4-app` |
+| Member | Name | ID | Role | Branch | Guide |
+|---|---|---|---|---|---|
+| 1 | Ambia Khatun Bindu | 233014148 | Datasets + need classifier | `m1-data` | [guide](team/member1-ambia-data.md) |
+| 2 | Nusrat Ahmed Niva | 233014217 | Retrieval engine | `m2-retrieval` | [guide](team/member2-niva-retrieval.md) |
+| 3 | Umme Mehajabin Anisha | 233014020 | Safety, dialogue, task bank | `m3-safety` | [guide](team/member3-anisha-safety.md) |
+| 4 | Mahdia Hossain | 233014123 | Web app, API, deployment | `m4-app` | [guide](team/member4-mahdia-app.md) |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and pull-request rules.
 
