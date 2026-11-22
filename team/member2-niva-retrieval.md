@@ -46,7 +46,7 @@ def build_corpus() -> pd.DataFrame          # columns: id, question, answer, sou
 
 ## ✅ Your tasks, step by step
 **Week 1 — corpus**
-1. Set up your GPU machine (Option A below) or Kaggle (Option B). Use Member 1's loaders: `from data.src.load_datasets import load_mentalchat16k, load_amod, clean_text`.
+1. Set up your GPU machine or Kaggle (see *Where to run your code* below). Use Member 1's loaders: `from data.src.load_datasets import load_mentalchat16k, load_amod, clean_text`.
    (If they're not ready yet, load the two datasets directly with `datasets.load_dataset` and switch later.)
 2. In `build_corpus()`: merge both, drop empty/duplicate rows, drop answers shorter than ~20 words, give each row an `id` like `mc_000123` / `am_000045`.
 3. Save `retrieval/corpus.csv` (columns exactly: `id,question,answer,source`).
@@ -60,7 +60,7 @@ def build_corpus() -> pd.DataFrame          # columns: id, question, answer, sou
 
 **Week 3 — evaluation**
 9. Notebook 02: hold out 200 corpus questions, paraphrase or shorten them, and measure **top-1 / top-5 accuracy** (is the original answer retrieved?).
-10. Optional notebook 03 (your GPU): re-rank with `sentence-transformers/all-MiniLM-L6-v2`; compare with TF-IDF in a small table.
+10. Optional notebook 03 (GPU — yours or Kaggle's): re-rank with `sentence-transformers/all-MiniLM-L6-v2`; compare with TF-IDF in a small table.
 
 ## 🧪 How to check your work
 - `pytest` passes.
@@ -85,35 +85,37 @@ if not any(INDEX_DIR.glob("*.toc")):
     build_index(str(Path(__file__).resolve().parents[1] / "corpus.csv"))
 ```
 
-## 💻 Option A (recommended for you): run on your own GPU
-You have a personal GPU, so you can skip Kaggle completely. One-time setup:
+## 🖥️ Where to run your code — pick ONE (you can switch any time)
+Both options use the same files and the same branch, so your work connects to the app either way.
+
+### Option A: your own laptop / personal GPU
+One-time setup:
 ```bash
 git clone https://github.com/anisha274/mindmate.git      # sign in when asked (or use GitHub Desktop)
 cd mindmate
-git checkout -b m2-retrieval        # first time only; later just: git checkout m2-retrieval
+git checkout m2-retrieval 2>/dev/null || git checkout -b m2-retrieval
 python -m venv .venv
 source .venv/bin/activate           # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 pip install jupyter sentence-transformers
-pip install torch --index-url https://download.pytorch.org/whl/cu121   # pick your CUDA version at pytorch.org
-python -c "import torch; print(torch.cuda.is_available())"             # should print True
-jupyter notebook                    # start it from the repo root
+pip install torch --index-url https://download.pytorch.org/whl/cu121   # match your CUDA version (pytorch.org)
+python -c "import torch; print(torch.cuda.is_available())"         # should print True
+jupyter notebook
 ```
-In each of your notebooks, **delete the Kaggle setup cell** and use this as the first cell instead:
+In each notebook, **delete the Kaggle setup cell** and use this as the first cell instead (start Jupyter from the repo folder):
 ```python
 import sys, os
-sys.path.append(os.path.abspath("../.."))   # notebooks live in retrieval/notebooks/, this points to the repo root
+sys.path.append(os.path.abspath("../.."))   # notebooks live in retrieval/notebooks/; this points to the repo root
 ```
-Rules stay the same: `.venv/` is already ignored by git; never commit `retrieval/index/` or big files.
-Save your work with the git commands in "Saving your work to GitHub" below. The **first** push of your new branch is `git push -u origin m2-retrieval`; after that, plain `git push` works. You don't need Codespaces or the Kaggle upload steps.
+`.venv/` is already ignored by git. The **first** push of your branch is `git push -u origin m2-retrieval`; after that, plain `git push`.
 
-## 🧪 Option B: running your notebooks on Kaggle
+### Option B: Kaggle (free GPU, nothing to install)
 The repo is **private**, so Kaggle needs a token to clone it (one-time setup):
 1. GitHub → your profile photo → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
    Repository access: *Only select repositories* → `anisha274/mindmate`. Permissions: **Contents: Read and write**. Copy the token.
 2. Kaggle notebook → **Add-ons → Secrets → Add secret**. Label: `GITHUB_TOKEN`, value: the token. Tick it for this notebook.
-3. Turn **Internet ON** (Settings panel on the right).
-4. First cell of every notebook:
+3. Turn **Internet ON** (Settings panel on the right). Choose **GPU T4** only for GPU notebooks.
+4. First cell of the notebook:
 ```python
 from kaggle_secrets import UserSecretsClient
 token = UserSecretsClient().get_secret("GITHUB_TOKEN")
@@ -124,21 +126,20 @@ import sys; sys.path.append("/kaggle/working/mindmate")
 ```
 (If your branch doesn't exist yet, create it first on GitHub: branch dropdown on the repo page → type `m2-retrieval` → *Create branch from main*.)
 
-Never paste the token inside a notebook cell or commit it.
+Never paste the token itself inside a notebook cell or commit it.
 
 ## 🔀 Saving your work to GitHub
-**On your own machine (Option A)** or **GitHub Codespaces** (repo page → green **Code** button → **Codespaces** → **Create codespace on `m2-retrieval`**), run in the terminal:
+**From your own machine (Option A)** — or from **GitHub Codespaces** (repo page → green **Code** → **Codespaces** → **Create codespace on `m2-retrieval`**) — run:
 ```bash
 git checkout m2-retrieval
 pytest
 git add retrieval/
 git commit -m "m2: short description of what you did"
-git push
+git push                            # first time on a new branch: git push -u origin m2-retrieval
 ```
-Then on GitHub, click **Compare & pull request** → base: `main`, compare: `m2-retrieval` → ask one teammate to review.
+Then on GitHub click **Compare & pull request** → base: `main`, compare: `m2-retrieval` → ask one teammate to review.
 
-**Notebooks from Kaggle (Option B only):** File → Download notebook, then upload it on GitHub into the **same path** (open the folder on your branch → *Add file → Upload files*), replacing the old file with the **same name**.
-Clear outputs first if the file is large (Kaggle: *Run → Clear all outputs* before downloading).
+**From Kaggle (Option B):** File → Download notebook, then upload it on GitHub into the **same path** (open the folder on your branch → *Add file → Upload files*), replacing the old file with the **same name**. Clear outputs first if the file is large.
 
 ## ❓ Stuck?
 Post in the WhatsApp group with: the file path, what you tried, and the error message (screenshot is fine).
