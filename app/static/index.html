@@ -2,24 +2,69 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF9D2">
   <title>MindMate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body data-theme="sky">
   <main class="wrap">
-    <div id="crisis" class="crisis hidden" role="alert"></div>
-    <div class="orb-area">
-      <div id="orb" class="orb idle" aria-hidden="true"></div>
-      <p id="status" class="status">Hi, I'm MindMate. How are you feeling today?</p>
+
+    <header class="top">
+      <div class="brand">
+        <span class="brand-name">MindMate</span>
+        <div class="presence">
+          <!-- #orb = MindMate's presence: a small 3-bar meter (states: idle, thinking, speaking, listening) -->
+          <span id="orb" class="orb idle" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span id="status" class="status" aria-live="polite">Here with you</span>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="themes" role="group" aria-label="Colour theme">
+          <button type="button" class="theme-dot" data-theme="sky" aria-label="Sky theme" title="Sky"></button>
+          <button type="button" class="theme-dot" data-theme="navy" aria-label="Navy and coral theme" title="Navy and coral"></button>
+          <button type="button" class="theme-dot" data-theme="forest" aria-label="Forest and purple theme" title="Forest and purple"></button>
+        </div>
+        <!-- Auto-read: OFF by default. Every reply also has its own Listen button. -->
+        <button type="button" id="mute" class="toggle" aria-pressed="false" title="Read every reply aloud">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7"/><path class="cross" d="M16.5 9.5l5 5m0-5l-5 5"/></svg>
+          <span class="toggle-text">Auto-read off</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Crisis banner: shown when risk = true, stays until the user closes it -->
+    <div id="crisis" class="crisis hidden" role="alert">
+      <div class="crisis-body">
+        <strong>You don't have to go through this alone.</strong>
+        <p id="crisis-text"></p>
+        <ul id="crisis-list"></ul>
+      </div>
+      <button type="button" id="crisis-close" class="crisis-close" aria-label="Close crisis banner">✕</button>
     </div>
+
     <section id="chat" class="chat" aria-live="polite"></section>
-    <form id="form" class="input">
-      <input id="text" autocomplete="off" placeholder="Type how you feel..." aria-label="Message">
-      <button type="button" id="mute" title="Voice on/off" aria-label="Toggle voice">🔊</button>
-      <button type="submit">Send</button>
+
+    <!-- Starter ideas, hidden after the first message -->
+    <div id="chips" class="chips" aria-label="Ways to start">
+      <button type="button" class="chip">Exams are stressing me out</button>
+      <button type="button" class="chip">I can't sleep</button>
+      <button type="button" class="chip">I just want to talk</button>
+      <button type="button" class="chip">Give me something to do right now</button>
+    </div>
+
+    <form id="form" class="input" autocomplete="off">
+      <button type="button" id="mic" class="mic hidden" aria-label="Speak instead of typing" title="Speak">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+      </button>
+      <input id="text" type="text" placeholder="What's on your mind?" aria-label="Message" maxlength="1000">
+      <button type="submit" id="send" class="send">Send</button>
     </form>
-    <p class="note">MindMate is a support tool, not a doctor. In an emergency call 999.</p>
+    <p class="note">MindMate is a support tool, not a doctor. In an emergency, call 999.</p>
+
   </main>
   <script src="/static/app.js"></script>
 </body>
