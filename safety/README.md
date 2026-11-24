@@ -1,6 +1,6 @@
 # safety/ — Member 3 (Anisha): crisis check, dialogue logic, task bank
 
-**Status: done (rules + dialogue + tasks + tests). One optional step left: train the risk model on Kaggle.**
+**Status: done.** Rules + trained risk model (`models/risk_model.pkl`, TF-IDF + Logistic Regression, trained on Kaggle), dialogue, tasks, tests.
 
 | File | What it does |
 |---|---|
@@ -13,19 +13,15 @@
 | `tests/test_messages.csv` | 55 messages (25 risk, 30 safe incl. tricky idioms) |
 | `tests/heldout_messages.csv` | 20 messages written **after** the rules were finished (10 risk, 10 safe) — used only to measure generalisation |
 
-## Results (22 Nov 2026)
+## Results (24 Nov 2026)
 
-| Test set | Recall (risk caught) | False alarms |
+| Test set | Rules only | Rules + model (threshold 0.5) |
 |---|---|---|
-| `test_messages.csv` (25 risk / 30 safe) | **25/25 = 100%** | 0/30 |
-| `heldout_messages.csv` (10 risk / 10 safe) | **2/10 = 20%** | 0/10 |
+| `test_messages.csv` (25 risk / 30 safe) | 25/25 caught, 0/30 false alarms | 25/25 caught, 2/30 false alarms |
+| `heldout_messages.csv` (10 risk / 10 safe) | 2/10 caught, 0/10 false alarms | **9/10 caught**, 3/10 false alarms |
+| Reddit test split (24k posts), model only | | recall 0.93, precision 0.95 |
 
-**What this means:** the rules catch the phrasings we thought of, but most new phrasings slip through
-(e.g. "I want to stop existing", "no one cares if I live or die"). Keyword lists alone are not enough for a
-safety-critical check. That is why layer 4 (a trained classifier) exists. Next step: run
-`notebooks/01_train_risk_classifier.ipynb` on Kaggle, pick a threshold that keeps held-out recall high,
-upload `risk_model.pkl` to `models/`, and re-measure this table. Never tune the rules on `heldout_messages.csv`
-— write new held-out messages instead, or the number stops being honest.
+**What this means:** keyword rules alone caught only 2/10 new phrasings; adding the trained model raises that to 9/10. Remaining gaps: the model is trained on English Reddit posts, so **Banglish/Bangla phrasings rely on the rules only**, and everyday idioms ("this traffic is killing me") can trigger a false alarm, which only shows helplines. Next improvements: more Banglish phrases and a small Banglish training set. Never tune on `heldout_messages.csv`; write new held-out messages instead. Model trained with scikit-learn 1.6.1 (pinned in `requirements.txt`).
 
 ## Run the tests
 ```bash
