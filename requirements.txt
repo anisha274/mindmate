@@ -2,7 +2,7 @@
 fastapi==0.115.*
 uvicorn[standard]==0.32.*
 pydantic>=2.7
-scikit-learn>=1.4
+scikit-learn==1.6.1   # must match models/*.pkl (trained on Kaggle)
 pandas>=2.1
 numpy>=1.26
 joblib>=1.3

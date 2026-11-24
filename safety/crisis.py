@@ -23,7 +23,7 @@ SAFE_IDIOMS: List[str] = _CFG.get("safe_idioms", [])
 REFERRALS: Dict = json.loads((_HERE / "referrals.json").read_text(encoding="utf-8"))
 
 MODEL_PATH = _HERE.parent / "models" / "risk_model.pkl"
-RISK_THRESHOLD = 0.35        # low on purpose: we prefer false alarms over misses
+RISK_THRESHOLD = 0.5         # chosen on Kaggle: same held-out recall as 0.35, fewer false alarms
 _model = None
 _model_loaded = False
 
@@ -72,7 +72,7 @@ def check_crisis(text: str) -> bool:
         return True
     if any(p.search(t) for p in PATTERNS):
         return True
-    return risk_score(text) >= RISK_THRESHOLD
+    return risk_score(t) >= RISK_THRESHOLD
 
 
 def crisis_reply() -> Dict:
