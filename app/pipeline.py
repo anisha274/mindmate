@@ -5,6 +5,11 @@ Order (do not change):
 Each module works with placeholders, so the app runs from day 1.
 If a teammate's module throws an error (e.g. a model file is missing), the app falls back
 to a listening reply instead of crashing. The crisis check is NEVER skipped.
+
+Follow-up context: when we ask the follow-up question, the student's message is saved in the
+session state ("pending_text"). Their short answer ("what should I do", "something to do") only
+decides the need; the task pick and the counselor search use the ORIGINAL message + the answer,
+so "I failed my exam..." -> "what should I do" still finds an answer about exams.
 """
 import logging
 
@@ -58,29 +63,35 @@ def handle_message(session_id: str, text: str) -> ChatResponse:
 
     # 2. is this the answer to our follow-up question?
     need = None
+    context = ""                          # the message that made us ask the follow-up question
     if state["asked_follow_up"] and state.get("awaiting_answer"):
         need = DialogueManager.resolve_follow_up_answer(text)
         state["awaiting_answer"] = False
+        context = state.pop("pending_text", "")
 
     # 3. otherwise classify
     if need is None:
         need = _safe_predict(text)
 
-    # 4. still unclear -> ask ONE short question
+    # 4. still unclear -> ask ONE short question (and remember what the student said)
     if dm.should_ask_follow_up(session_id, need):
         dm.mark_follow_up(session_id)
         state["awaiting_answer"] = True
+        state["pending_text"] = text
         return ChatResponse(reply=FOLLOW_UP, need="unclear", follow_up=True)
     if need == "unclear":
         need = "vent"                     # default: listen
 
+    # the short follow-up answer alone ("what should I do") matches nothing useful
+    query = f"{context} {text}".strip() if context else text
+
     # 5. reply: a task from the vetted bank, or a counselor answer
     if need == "task":
-        t = dm.pick_task(text)
+        t = dm.pick_task(text, context=context)
         if t:
             task = Task(id=t["id"], title=t["title"], steps=t["steps"], source=t.get("source", ""))
             reply = f"Let's try one small thing: {t['title'].lower()}. " + " ".join(f"{s}." for s in t["steps"])
             return ChatResponse(reply=reply, need="task", task=task, services=["campus counselor"])
         need = "advice"                   # no matching task -> fall back to a counselor answer
 
-    return ChatResponse(reply=_safe_retrieve(text, need), need=need)
+    return ChatResponse(reply=_safe_retrieve(query, need), need=need)
