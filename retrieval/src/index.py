@@ -85,6 +85,7 @@ def build_index(corpus_csv: str) -> None:
     writer.commit()
     ix.optimize()                                # single segment
     ix.close()
+    (INDEX_DIR / "MAIN_WRITELOCK").unlink(missing_ok=True)   # Whoosh leaves this empty lock file behind
     print(f"Indexed {len(df)} rows in {time.time() - start:.1f}s; "
           f"index folder size: {_folder_size(INDEX_DIR) / 1e6:.2f} MB")
 
