@@ -13,3 +13,5 @@ models/*.pt
 models/*.safetensors
 # Whoosh index is rebuilt from the corpus
 retrieval/index/
+# Whoosh lock file, left behind after building the index
+models/retrieval_index/MAIN_WRITELOCK
