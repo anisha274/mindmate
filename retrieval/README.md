@@ -29,11 +29,21 @@ under 20 words, keep the 3 most-upvoted answers per CounselChat `questionID`, an
       -> retrieve(text, need)  <- this module (app/pipeline.py only reaches it with "vent" or "advice")
 ```
 
-`retrieve()` = Whoosh search (top 20) -> TF-IDF cosine between the user text and each candidate's question
--> keep the top 3 -> use the first whose adapted reply is non-empty (passes the safety filter).
-If the best cosine is below `THRESHOLD` (0.1), nothing is found, or no top-3 answer is safe, it returns a gentle
-listening reply with `score` 0.0 and `source_id` `"fallback"`. The fallback text is a copy of `LISTENING_FALLBACK`
-in `app/pipeline.py` (copied, not imported, to avoid a circular import).
+`retrieve()` = Whoosh search (top 20) -> TF-IDF re-rank -> keep the top 3 -> use the first whose adapted reply is
+non-empty (passes the safety filter). The re-rank score is
+
+```
+final_score = W_QUESTION * cos(user text, question) + W_ANSWER * cos(user text, answer)     # 0.7 and 0.3
+```
+
+(module constants in `retrieve.py`; one TF-IDF vectorizer fitted offline on all questions **and** answers).
+
+**`THRESHOLD` (0.09) is only a "nothing matched" guard, not a quality filter.** If the best `final_score` is below it,
+nothing is found, or no top-3 answer is safe, `retrieve()` returns a gentle listening reply with `score` 0.0 and
+`source_id` `"fallback"`. The score cannot separate good from bad replies (see the spot check below: a good match
+scored 0.10, an off-topic one 0.30), so raising the threshold would drop good replies and keep bad ones.
+The fallback text is a copy of `LISTENING_FALLBACK` in `app/pipeline.py` (copied, not imported, to avoid a circular
+import).
 
 `need` handling: anything other than vent/advice/task/unclear is treated as `"advice"`. `"vent"` puts sentences
 that validate the feeling ("it sounds", "understandable", "makes sense", ...) first; everything else uses the normal
@@ -42,13 +52,15 @@ that validate the feeling ("it sounds", "understandable", "makes sense", ...) fi
 **Nothing is built at app startup.** The Whoosh index and the fitted TF-IDF are built offline and committed to git;
 the app only loads them (lazily, on the first `retrieve()` call, about 3 s once; later calls take roughly 30–200 ms).
 If a file is missing or unreadable, `retrieve()` logs a warning and returns the fallback reply instead of crashing.
-`retrieval/index/` (older design) is no longer used.
+`retrieval/index/` (older design) is no longer used. A build-time warm-up such as `retrieve("hello")` (as in the
+m4-app Dockerfile) only loads the committed files; it builds nothing.
 
 ## Rebuild (only when the corpus changes)
 
 ```powershell
 python -m retrieval.src.build_corpus     # downloads both datasets, writes retrieval/corpus.csv
 python -m retrieval.src.index            # builds models/retrieval_index/ AND models/tfidf_retrieval.pkl
+                                         # (TF-IDF fitted on questions + answers, exactly what retrieve() expects)
 git add retrieval/corpus.csv models/retrieval_index models/tfidf_retrieval.pkl   # commit them together
 ```
 
@@ -77,18 +89,24 @@ Replies come only from counselor answers in the corpus, or the one generic liste
 1. Replaces links, e-mails, phone numbers, "Dr. X" names and `[Name]` placeholders with a marker, and **drops every
    sentence that contained one**, so no headless fragments are left.
 2. Cuts greetings ("Hi Sarah,") and signatures ("Best wishes, Jane Doe, LMFT", "- Name, LPC", "Warmly, ...").
-3. Splits sentences with a regex that does not break on "Dr." / "e.g." / "i.e.".
+3. Splits sentences with a regex that does not break on "Dr." / "e.g." / "i.e." and does split glued sentences
+   ("situation.Your friend" has no space in some CounselChat answers).
 4. Drops any sentence matching `UNSAFE_PATTERNS`: medication (medication, meds, pill, SSRI, prescri*, dosage, mg,
    psychiatrist, ...), diagnosis (diagnos*, disorder, symptoms, "you have/may have <condition>", PTSD/ADHD/OCD/bipolar),
    suicide/self-harm and hotline talk, US-specific items (911, 988, 1-800, "in your state", insurance), leftover links.
 5. Drops therapist self-promotion matching `PROMO_PATTERNS` (contact me, my practice/website, free consultation, "clients", ...).
-6. Keeps the first 3 remaining sentences; returns `""` if fewer than 2 are left, so `retrieve()` tries the next candidate.
+6. Drops site chatter openers (`OPENER_PATTERNS`: "Thank you for your question", "Great question") and cuts the answer
+   where a list starts (`LIST_PATTERNS`: "Here are some tips:", "1. ...", a sentence ending in a colon), so no dangling
+   "...may help: 1." stub is left in the reply.
+7. Keeps the first 3 remaining sentences; returns `""` if fewer than 2 are left, so `retrieve()` tries the next candidate.
 
-Both pattern lists are module-level in `adapt_reply.py` for the team to review. `safety/` has no reply filter of its
-own (it only checks the user's incoming message), so nothing is shared with it. Check over the whole corpus:
-adapting all 17,622 answers gives 17,325 non-empty replies (1.7% empty; 0.2% for MentalChat16K, 16% for CounselChat),
-about 3 sentences each, and a scan of those replies found no links, e-mails, brackets, phone numbers, hotline,
-medication or diagnosis words, credentials or "Dr".
+The pattern lists (`UNSAFE_PATTERNS`, `PROMO_PATTERNS`, `OPENER_PATTERNS`, `LIST_PATTERNS`) are module-level in
+`adapt_reply.py` for the team to review. `safety/` has no reply filter of its own (it only checks the user's incoming
+message), so nothing is shared with it. Check over the whole corpus: adapting all 17,622 answers gives 16,528
+non-empty replies (6.2% empty: 6.4% for MentalChat16K, whose answers often start a numbered list early, and 4.0% for
+CounselChat), about 3 sentences each. A scan of those replies found no links, e-mails, brackets, phone numbers,
+hotline, medication or diagnosis words, credentials or "Dr", no list stubs, no glued sentences and no
+"thank you for your question" openers. When a candidate gives no safe reply, `retrieve()` tries the next of the top 3.
 
 ## Top-k results (notebook 02)
 
@@ -97,16 +115,40 @@ few words swapped with a small synonym dictionary. A hit = same `id` or same nor
 
 | Method | top-1 | top-5 | avg ms/query |
 |---|---|---|---|
-| (a) Whoosh ranking alone | 0.985 | 1.000 | 521 |
-| (b) Whoosh + TF-IDF cosine re-rank (**used by the app**) | 0.990 | 1.000 | 524 |
+| (a) Whoosh ranking alone | 0.985 | 1.000 | 712 |
+| (b) Whoosh + TF-IDF, question cosine only (previous re-rank) | 0.990 | 1.000 | 717 |
+| (c) Whoosh + TF-IDF, 0.7 question + 0.3 answer (**used by the app**) | 0.990 | 1.000 | 722 |
 
-Fallback rate on these queries: 0.5% (1/200). The safety filter skipped the #1 candidate for 2.0% (4/200).
+Fallback rate on these queries: 0.0% (0/200). The safety filter skipped the #1 candidate of (c) for 5.0% (10/200).
 
 How to read this: the queries are shortened copies of questions that are in the index, so this measures recall of
-near-duplicates, and both methods score very high. It does not show how well real, differently-worded student
-messages are matched. Re-ranking helps only a little here; the latency is for these long queries (real chat
-messages are shorter, see above). Notebook 03 (optional, GPU, run on Kaggle) re-ranks the same top 20 with
-`all-MiniLM-L6-v2` and adds a row to this table.
+near-duplicates, and all methods score very high. It does not show how well real, differently-worded student
+messages are matched, and it cannot tell (b) from (c). The latency is dominated by Whoosh on these long queries and
+varies by run and machine (an earlier run gave about 520 ms); real chat messages are shorter (see above).
+Notebook 03 (optional, GPU, run on Kaggle) re-ranks the same top 20 with `all-MiniLM-L6-v2` and adds a row to this table.
+
+## Spot check (notebook 02)
+
+11 realistic student messages (`need="advice"`). This is the better test of real quality, and it is why the score is
+treated as a guard only. Verdicts are the author's reading of the replies.
+
+| Query | score | source_id | Verdict |
+|---|---|---|---|
+| I can't sleep before exams | 0.163 | mc_008964 | on topic |
+| exam stress is keeping me up at night | 0.099 | mc_009533 | on topic (just above the 0.09 guard) |
+| I stay awake worrying about my finals | 0.134 | mc_008105 | on topic |
+| I can't focus on studying, I'm so anxious about tests | 0.110 | mc_007610 | on topic, generic |
+| my parents expect too much from me | 0.159 | cc_001883 | about parents, but a different issue (feeling hated) |
+| I feel lonely at university | 0.317 | cc_000407 | on topic |
+| I had a fight with my best friend | 0.298 | cc_000652 | **off topic** (about anxiety, no friend) |
+| I'm so tired of everything | 0.172 | cc_000389 | on topic (tiredness and sleep), generic |
+| how do I stop overthinking | 0.225 | cc_001429 | **off topic** (processing a traumatic memory) |
+| I'm homesick | 0.000 | fallback | fallback (nothing in the corpus matches) |
+| I failed an exam and feel useless | 0.118 | mc_011376 | weak (exam anxiety, not failing or self-worth) |
+
+Known limits: the corpus has little on homesickness, parental pressure or failing and self-worth, and a good match
+(0.099) can score lower than an off-topic one (0.298). Fixing that needs better data or a semantic re-ranker
+(notebook 03), not a higher threshold.
 
 ## Sizes (limit: all three together < 50 MB)
 
@@ -114,11 +156,11 @@ messages are shorter, see above). Notebook 03 (optional, GPU, run on Kaggle) re-
 |---|---|
 | `retrieval/corpus.csv` | 25.5 MB |
 | `models/retrieval_index/` | 6.9 MB |
-| `models/tfidf_retrieval.pkl` | 2.6 MB |
-| **Total** | **35.0 MB** |
+| `models/tfidf_retrieval.pkl` | 5.5 MB |
+| **Total** | **38.0 MB** |
 
 To stay under the limit: answers are cut to ~150 words, the index stores only ids (question text is searchable
-but not stored, no word positions), and the TF-IDF uses `min_df=2`.
+but not stored, no word positions), and the TF-IDF uses `min_df=2` (182,890 terms, fitted on questions + answers).
 
 ## Versions used to build the index
 

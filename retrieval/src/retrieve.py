@@ -1,7 +1,7 @@
 """
 Owner: Member 2. Used by app/pipeline.py — keep the function signature.
 
-retrieve(text, need) = Whoosh search (top 20) -> TF-IDF cosine re-rank (keep top 3)
+retrieve(text, need) = Whoosh search (top 20) -> TF-IDF re-rank (keep top 3)
 -> first candidate whose adapted reply passes the safety filter.
 
 Prebuilt-index rule: the Whoosh index (models/retrieval_index/) and the fitted TF-IDF
@@ -22,7 +22,11 @@ log = logging.getLogger("mindmate.retrieval")
 ROOT = Path(__file__).resolve().parents[2]
 TFIDF_PATH = ROOT / "models" / "tfidf_retrieval.pkl"
 
-THRESHOLD = 0.1            # best TF-IDF cosine below this -> generic listening reply
+# THRESHOLD is only a "nothing matched" guard, NOT a quality filter: spot checks showed the
+# score does not separate good from bad replies (a good match scored 0.10, an off-topic one 0.30).
+THRESHOLD = 0.09           # best final_score below this -> generic listening reply
+W_QUESTION = 0.7           # final_score = W_QUESTION * cos(user, question) + W_ANSWER * cos(user, answer)
+W_ANSWER = 0.3
 SEARCH_K = 20              # Whoosh candidates to re-rank
 TOP_N = 3                  # candidates tried (in cosine order) for a safe reply
 MAX_SENTENCES = 3
@@ -50,7 +54,7 @@ def _fallback() -> Dict:
 # offline: fit + save the TF-IDF (called by `python -m retrieval.src.index` / notebook 02)
 # ---------------------------------------------------------------------------------------
 def build_tfidf(corpus_csv: str, path: Path = TFIDF_PATH):
-    """Fit TF-IDF on every corpus question and save it with joblib. OFFLINE ONLY."""
+    """Fit TF-IDF on every corpus question AND answer and save it with joblib. OFFLINE ONLY."""
     import joblib
     import pandas as pd
     from sklearn.feature_extraction.text import TfidfVectorizer
@@ -59,11 +63,11 @@ def build_tfidf(corpus_csv: str, path: Path = TFIDF_PATH):
     # min_df=2 drops one-off bigrams so the pickle stays small (size rule: all files < 50 MB)
     vec = TfidfVectorizer(lowercase=True, stop_words="english", ngram_range=(1, 2),
                           sublinear_tf=True, min_df=2)
-    vec.fit(df["question"].tolist())
+    vec.fit(df["question"].tolist() + df["answer"].tolist())
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(vec, path)
-    print(f"TF-IDF fitted on {len(df)} questions ({len(vec.vocabulary_)} terms); "
+    print(f"TF-IDF fitted on {len(df)} questions + answers ({len(vec.vocabulary_)} terms); "
           f"saved {path} ({path.stat().st_size / 1e6:.2f} MB)")
     return vec
 
@@ -96,6 +100,13 @@ def cosine_scores(vec, text: str, questions: List[str]) -> List[float]:
     return (m[1:] @ m[0].T).toarray().ravel().tolist()
 
 
+def final_scores(vec, text: str, candidates: List[Dict]) -> List[float]:
+    """Re-rank score per candidate: W_QUESTION * cos(text, question) + W_ANSWER * cos(text, answer)."""
+    q = cosine_scores(vec, text, [c["question"] for c in candidates])
+    a = cosine_scores(vec, text, [c["answer"] for c in candidates])
+    return [W_QUESTION * qs + W_ANSWER * as_ for qs, as_ in zip(q, a)]
+
+
 def _reply_for(answer: str, need: str) -> str:
     """Short reply from one counselor answer. Returns "" if it has no safe 2+ sentences.
 
@@ -117,7 +128,7 @@ def retrieve(text: str, need: str = "advice") -> Dict:
 
     Falls back to a gentle listening reply (score 0.0, source_id "fallback") when the text
     is empty, the index/TF-IDF could not be loaded, nothing matches well enough
-    (best cosine < THRESHOLD), or none of the top 3 answers has a safe reply.
+    (best final_score < THRESHOLD), or none of the top 3 answers has a safe reply.
     """
     try:
         text = (text or "").strip() if isinstance(text, str) else ""
@@ -132,7 +143,7 @@ def retrieve(text: str, need: str = "advice") -> Dict:
         if not candidates:
             return _fallback()
 
-        scores = cosine_scores(vec, text, [c["question"] for c in candidates])
+        scores = final_scores(vec, text, candidates)
         ranked = sorted(zip(scores, range(len(candidates))), key=lambda t: (-t[0], t[1]))[:TOP_N]
         if ranked[0][0] < THRESHOLD:
             return _fallback()
