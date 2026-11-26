@@ -76,13 +76,18 @@ def check_crisis(text: str) -> bool:
 
 
 def crisis_reply() -> Dict:
-    lines = [f"{r['name']}: {r['contact']} ({r['hours']})" for r in REFERRALS["crisis"]]
+    """Short, gentle text for the chat bubble; the numbers go in `services`.
+
+    The app shows `services` in the help box, one line each, as tap-to-call buttons,
+    in the order of REFERRALS["crisis"] (999 stays last). The bubble has no numbers,
+    so the student is not hit with a wall of text, and the chat keeps going after it.
+    """
     reply = (
-        "I'm really glad you told me. You deserve support from a real person right now. "
-        "Please reach out: " + "; ".join(lines) + ". If you are in immediate danger, call 999 now. "
-        "আপনি একা নন। "
-        "এখনই কথা বলুন: "
-        "কান পেতে রই 09612-119911, "
-        "জরুরি 999।"
+        "I'm really sorry you're feeling this way, and I'm glad you told me. "
+        "You don't have to carry this alone. Talking to someone right now can help, "
+        "and you can call them from the box above. "
+        "I'm still here if you want to keep talking. "
+        "আপনি একা নন। আমি এখানে আছি।"
     )
-    return {"reply": reply, "services": [r["name"] for r in REFERRALS["crisis"]]}
+    services = [f"{r['label']}: {r['contact']} ({r['hours'].split(',')[0]})" for r in REFERRALS["crisis"]]
+    return {"reply": reply, "services": services}
