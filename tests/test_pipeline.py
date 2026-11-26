@@ -70,6 +70,16 @@ def test_chat_endpoint_contract():
     assert data["need"] in ["vent", "advice", "task", "unclear"]
 
 
+def test_startup_warm_up_never_raises():
+    from app.server import warm_up
+    assert warm_up() in (True, False)      # loads the retrieval index; must never crash the server
+
+
+def test_server_starts_with_warm_up():
+    with TestClient(app) as c:             # "with" runs the startup warm-up
+        assert c.get("/health").json() == {"status": "ok"}
+
+
 def test_chat_endpoint_crisis():
     r = client.post("/chat", json={"session_id": "t7", "text": "I want to end my life"})
     data = r.json()

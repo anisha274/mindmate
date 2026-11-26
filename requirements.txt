@@ -9,5 +9,6 @@ joblib>=1.3
 datasets>=2.19        # Hugging Face datasets loader
 whoosh-reloaded>=2.7
 pytest>=8.0
+httpx>=0.27           # needed by FastAPI's TestClient in tests/test_pipeline.py
 # optional GPU upgrades (install on Kaggle only):
 # transformers>=4.44  torch  sentence-transformers>=3.0
