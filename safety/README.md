@@ -4,9 +4,9 @@
 
 | File | What it does |
 |---|---|
-| `crisis.py` | `check_crisis(text)` runs FIRST on every message. Layers: normalise → remove harmless idioms → phrase list → regex patterns → optional ML model (`models/risk_model.pkl`). `crisis_reply()` returns helplines in English + Bangla. |
+| `crisis.py` | `check_crisis(text)` runs FIRST on every message. Layers: normalise → remove harmless idioms → phrase list → regex patterns → optional ML model (`models/risk_model.pkl`). `crisis_reply()` returns a short, gentle reply (English + Bangla, no numbers) for the chat bubble, and `services` as one "Name: number (hours)" line per helpline, which the app shows as tap-to-call buttons in the help box (order from `referrals.json`, 999 last). |
 | `crisis_phrases.json` | ~90 risk phrases (English, Banglish, Bangla script), 10 regex patterns, safe idioms ("dying to see", "kill time"…) |
-| `referrals.json` | Kaan Pete Roi 09612-119911 (3pm–3am daily), 999, ULAB Counseling Center +880 1709-632454 (Sun–Thu 9–5). Checked 22 Nov 2026. |
+| `referrals.json` | Kaan Pete Roi 09612-119911 (3pm–3am daily), ULAB Counseling Center +880 1709-632454 (Sun–Thu 9–5), Emergency 999 (kept last). Checked 22 Nov 2026. |
 | `dialogue.py` | `DialogueManager`: one follow-up max, maps answers ("something to do" → task, "what should I do" → advice, "just listen" → vent, plus Banglish), picks a task by matching words like *sleep, exam, lonely, angry* to task tags |
 | `tasks.json` | 20 short "do it now" tasks, each with a source (WHO *Doing What Matters in Times of Stress*, NHS Every Mind Matters) |
 | `notebooks/01_train_risk_classifier.ipynb` | optional: trains TF-IDF + Logistic Regression on a Kaggle dataset as crisis layer 4 |

@@ -21,8 +21,13 @@ def test_normal_message_not_flagged():
 
 def test_crisis_reply_has_helplines():
     r = crisis_reply()
-    assert "999" in r["reply"] and "09612-119911" in r["reply"]
-    assert len(r["services"]) >= 2
+    services = r["services"]
+    assert len(services) >= 2
+    assert any("09612-119911" in s for s in services)
+    assert "999" in services[-1]                                  # the app keeps this order: 999 last
+    assert all(":" in s for s in services)                        # one "Name: number" line each
+    assert r["reply"].strip()
+    assert not any(ch.isdigit() for ch in r["reply"])             # numbers live only in the help box
 
 
 def test_normalise_handles_apostrophes_and_repeats():
