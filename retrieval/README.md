@@ -115,9 +115,9 @@ few words swapped with a small synonym dictionary. A hit = same `id` or same nor
 
 | Method | top-1 | top-5 | avg ms/query |
 |---|---|---|---|
-| (a) Whoosh ranking alone | 0.985 | 1.000 | 712 |
-| (b) Whoosh + TF-IDF, question cosine only (previous re-rank) | 0.990 | 1.000 | 717 |
-| (c) Whoosh + TF-IDF, 0.7 question + 0.3 answer (**used by the app**) | 0.990 | 1.000 | 722 |
+| (a) Whoosh ranking alone | 0.985 | 1.000 | 678 |
+| (b) Whoosh + TF-IDF, question cosine only (previous re-rank) | 0.990 | 1.000 | 682 |
+| (c) Whoosh + TF-IDF, 0.7 question + 0.3 answer (**used by the app**) | 0.990 | 1.000 | 686 |
 
 Fallback rate on these queries: 0.0% (0/200). The safety filter skipped the #1 candidate of (c) for 5.0% (10/200).
 
@@ -150,6 +150,47 @@ Known limits: the corpus has little on homesickness, parental pressure or failin
 (0.099) can score lower than an off-topic one (0.298). Fixing that needs better data or a semantic re-ranker
 (notebook 03), not a higher threshold.
 
+## Realistic evaluation (team-rated)
+
+The top-k test above only checks near-duplicates, so notebook 02 ends with a second test on **40 realistic student
+messages**: exam stress, sleep, loneliness, homesickness, family pressure, relationships, self-esteem, failure and
+burnout, written short and informal like a Bangladeshi university student would type (23 vent-style, 17 advice-style,
+a few with Banglish). 14 of them are Member 3's non-crisis vent/advice messages from `safety/tests/test_messages.csv`;
+one more of those, "I just need to talk to someone", is left out because `check_crisis()` flags it, so the app never
+sends it to retrieval. No crisis or self-harm messages are included.
+
+Three methods give a top-1 reply for each message (all from the same Whoosh top 20):
+
+| Method | What it is |
+|---|---|
+| `whoosh_only` | (a) first Whoosh hit through `adapt_reply()`; no score guard, an empty adapted reply counts as a fallback |
+| `rerank_w0.0` | (b) the `retrieve()` logic with `W_ANSWER = 0.0` (question cosine only) |
+| `rerank_w0.3` | (c) the real `retrieve()`, used by the app |
+
+The notebook saves `retrieval/eval_ratings.csv`: 120 rows (40 messages x 3 methods), shuffled with `random_state=42`,
+columns `query, reply, score, source_id, relevant, assumes_details, method`. `method` is the **last** column so raters
+can hide it (hide `score` too) and are not biased by which method wrote which reply. The same reply can appear up to
+three times for one query: give it the same ratings each time. Fallback replies are rated like any other reply.
+Fill `relevant` and `assumes_details` with **1 or 0**:
+
+1. **`relevant`**: does the reply actually respond to what the student said?
+2. **`assumes_details`**: does the reply assume things the student never said (e.g. "feel hated by your parents",
+   "that anxiety")?
+
+Then run the last cell of notebook 02: it prints `method | % relevant | % assumes_details | fallback rate`, or
+"Ratings not filled in yet" while the columns are empty. Re-running the notebook never overwrites a sheet that already
+has ratings in it.
+
+Known without ratings (printed by the notebook): fallbacks 3/40 for (a), 12/40 for (b) and 10/40 for (c); all three
+methods give the same reply for only 6/40 messages, and (b) and (c) agree on 33/40.
+
+| Method | % relevant | % assumes_details | fallback rate |
+|---|---|---|---|
+| (a) Whoosh alone | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
+| (b) re-rank, `W_ANSWER = 0.0` | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
+| (c) re-rank, `W_ANSWER = 0.3` (app) | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
+| MiniLM re-rank (notebook 03, Kaggle) | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
+
 ## Sizes (limit: all three together < 50 MB)
 
 | File | Size |
@@ -178,5 +219,6 @@ but not stored, no word positions), and the TF-IDF uses `min_df=2` (182,890 term
 | `src/retrieve.py` | `retrieve()`, TF-IDF fit helper (offline) and loader |
 | `src/adapt_reply.py` | `adapt_reply()` and the safety pattern lists |
 | `notebooks/01_build_corpus.ipynb` | builds the corpus, cleaning table, length stats |
-| `notebooks/02_build_index_and_eval.ipynb` | builds index + TF-IDF, demo, raw-vs-adapted examples, evaluation |
+| `notebooks/02_build_index_and_eval.ipynb` | builds index + TF-IDF, demo, raw-vs-adapted examples, evaluation, realistic (team-rated) evaluation |
 | `notebooks/03_embedding_rerank_gpu.ipynb` | optional MiniLM re-rank (Kaggle GPU; written, not run here) |
+| `eval_ratings.csv` | rating sheet for the realistic evaluation (written by notebook 02, filled in by the team) |
