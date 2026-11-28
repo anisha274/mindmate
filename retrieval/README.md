@@ -161,15 +161,15 @@ sends it to retrieval. No crisis or self-harm messages are included.
 
 Three methods give a top-1 reply for each message (all from the same Whoosh top 20):
 
-| Method | What it is | Score (fallback below 0.09) |
-|---|---|---|
-| (a) `whoosh_only` | first Whoosh hit through `adapt_reply()`; fallback if its score is below the threshold or its adapted reply is empty | plain question cosine (weight 1.0) |
-| (b) `rerank_w0.0` | the `retrieve()` logic ranked by question cosine only | plain question cosine (weight 1.0) |
-| (c) `rerank_w0.3` | the real `retrieve()`, used by the app | `0.7 * cos(question) + 0.3 * cos(answer)`, as `retrieve()` does |
+| Method | What it is | Score | Threshold |
+|---|---|---|---|
+| (a) `whoosh_only` | Whoosh order: the first of the top 3 hits whose `adapt_reply()` is non-empty; fallback only if there are no hits or no safe reply in the top 3 | plain question cosine (weight 1.0), information only | none |
+| (b) `rerank_w0.0` | the `retrieve()` logic ranked by question cosine only | plain question cosine (weight 1.0) | 0.09 |
+| (c) `rerank_w0.3` | the real `retrieve()`, used by the app | `0.7 * cos(question) + 0.3 * cos(answer)`, as `retrieve()` does | 0.09 |
 
-(a) and (b) use the plain question cosine so `THRESHOLD = 0.09` means the same thing for them and for the cosine that (c)
-is built from. Without the guard, (a) would fall back on only 3/40 messages instead of 23/40, because the first Whoosh
-hit often has a low TF-IDF cosine; the notebook prints both numbers.
+**Threshold note: (a) and MiniLM (notebook 03) have no score threshold; (b) and (c) use `THRESHOLD = 0.09`.** So the
+fallback rate of (a) and MiniLM only counts "no hit / no safe reply", while (b) and (c) also fall back when the best
+score is below 0.09. (a) uses plain `adapt_reply()`, not the `need`-aware reply that (b), (c) and MiniLM use.
 
 ### Blind rating
 
@@ -177,7 +177,7 @@ Raters must not know which method wrote a reply, so the notebook writes three fi
 
 | File | For | Content |
 |---|---|---|
-| `eval_ratings.csv` | **raters** | `row_id, query, reply, relevant, assumes_details`. One row per **unique** (query, reply) pair over the three methods (a reply two or three methods agree on is rated once), fallback replies left out (they are counted automatically), shuffled with `random_state=42`. No method, score or source_id. **50 rows to fill in.** |
+| `eval_ratings.csv` | **raters** | `row_id, query, reply, relevant, assumes_details`. One row per **unique** (query, reply) pair over the three methods (a reply two or three methods agree on is rated once), fallback replies left out (they are counted automatically), shuffled with `random_state=42`. No method, score or source_id. **71 rows to fill in.** |
 | `eval_key.csv` | **not raters** | `row_id, methods, score_whoosh_only, score_rerank_w0.0, score_rerank_w0.3, source_id`: which methods gave each reply (e.g. `rerank_w0.0;rerank_w0.3`), their scores and the source id |
 | `eval_queries.csv` | notebooks | the 40 queries and their `need` (read by the last cell and by notebook 03) |
 
@@ -193,8 +193,8 @@ all 40 queries), `% relevant` and `% assumes_details` **of the replies that were
 filled in yet". Re-running the notebook never overwrites a sheet that already has ratings in it (it then writes none
 of the three files, so sheet and key always match).
 
-Known without ratings (printed by the notebook): fallbacks 23/40 for (a), 8/40 for (b), 10/40 for (c); (b) and (c) give
-the same reply for 32/40 messages.
+Known without ratings (printed by the notebook): fallbacks 2/40 for (a), 8/40 for (b), 10/40 for (c); (b) and (c) give
+the same reply for 32/40 messages, all three methods for 6/40.
 
 | Method | fallback rate | % relevant (of answered) | % assumes_details (of answered) | % useful overall |
 |---|---|---|---|---|
@@ -205,7 +205,7 @@ the same reply for 32/40 messages.
 
 **MiniLM (second rating round).** Notebook 03 (Kaggle, not run locally) re-ranks the same top 20 for the same 40 queries
 with `all-MiniLM-L6-v2` and saves `retrieval/eval_minilm_replies.csv` (`query, reply, score, source_id`; score = MiniLM
-question cosine, no 0.09 threshold because the scale differs; fallback only when no top-3 answer has a safe reply).
+question cosine; no 0.09 threshold, like (a) and because the scale differs; fallback only when no top-3 answer has a safe reply).
 Download it from Kaggle, commit it, and rate it in a later round the same way.
 
 ## Sizes (limit: all three together < 50 MB)
