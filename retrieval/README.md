@@ -161,35 +161,52 @@ sends it to retrieval. No crisis or self-harm messages are included.
 
 Three methods give a top-1 reply for each message (all from the same Whoosh top 20):
 
-| Method | What it is |
-|---|---|
-| `whoosh_only` | (a) first Whoosh hit through `adapt_reply()`; no score guard, an empty adapted reply counts as a fallback |
-| `rerank_w0.0` | (b) the `retrieve()` logic with `W_ANSWER = 0.0` (question cosine only) |
-| `rerank_w0.3` | (c) the real `retrieve()`, used by the app |
+| Method | What it is | Score (fallback below 0.09) |
+|---|---|---|
+| (a) `whoosh_only` | first Whoosh hit through `adapt_reply()`; fallback if its score is below the threshold or its adapted reply is empty | plain question cosine (weight 1.0) |
+| (b) `rerank_w0.0` | the `retrieve()` logic ranked by question cosine only | plain question cosine (weight 1.0) |
+| (c) `rerank_w0.3` | the real `retrieve()`, used by the app | `0.7 * cos(question) + 0.3 * cos(answer)`, as `retrieve()` does |
 
-The notebook saves `retrieval/eval_ratings.csv`: 120 rows (40 messages x 3 methods), shuffled with `random_state=42`,
-columns `query, reply, score, source_id, relevant, assumes_details, method`. `method` is the **last** column so raters
-can hide it (hide `score` too) and are not biased by which method wrote which reply. The same reply can appear up to
-three times for one query: give it the same ratings each time. Fallback replies are rated like any other reply.
+(a) and (b) use the plain question cosine so `THRESHOLD = 0.09` means the same thing for them and for the cosine that (c)
+is built from. Without the guard, (a) would fall back on only 3/40 messages instead of 23/40, because the first Whoosh
+hit often has a low TF-IDF cosine; the notebook prints both numbers.
+
+### Blind rating
+
+Raters must not know which method wrote a reply, so the notebook writes three files into `retrieval/`:
+
+| File | For | Content |
+|---|---|---|
+| `eval_ratings.csv` | **raters** | `row_id, query, reply, relevant, assumes_details`. One row per **unique** (query, reply) pair over the three methods (a reply two or three methods agree on is rated once), fallback replies left out (they are counted automatically), shuffled with `random_state=42`. No method, score or source_id. **50 rows to fill in.** |
+| `eval_key.csv` | **not raters** | `row_id, methods, score_whoosh_only, score_rerank_w0.0, score_rerank_w0.3, source_id`: which methods gave each reply (e.g. `rerank_w0.0;rerank_w0.3`), their scores and the source id |
+| `eval_queries.csv` | notebooks | the 40 queries and their `need` (read by the last cell and by notebook 03) |
+
 Fill `relevant` and `assumes_details` with **1 or 0**:
 
 1. **`relevant`**: does the reply actually respond to what the student said?
 2. **`assumes_details`**: does the reply assume things the student never said (e.g. "feel hated by your parents",
    "that anxiety")?
 
-Then run the last cell of notebook 02: it prints `method | % relevant | % assumes_details | fallback rate`, or
-"Ratings not filled in yet" while the columns are empty. Re-running the notebook never overwrites a sheet that already
-has ratings in it.
+Then run the last cell of notebook 02. It joins the ratings with the key and prints, per method: fallback rate (over
+all 40 queries), `% relevant` and `% assumes_details` **of the replies that were answered**, and `% useful overall`
+(relevant replies / 40, so a fallback never counts as useful). While the columns are empty it prints "Ratings not
+filled in yet". Re-running the notebook never overwrites a sheet that already has ratings in it (it then writes none
+of the three files, so sheet and key always match).
 
-Known without ratings (printed by the notebook): fallbacks 3/40 for (a), 12/40 for (b) and 10/40 for (c); all three
-methods give the same reply for only 6/40 messages, and (b) and (c) agree on 33/40.
+Known without ratings (printed by the notebook): fallbacks 23/40 for (a), 8/40 for (b), 10/40 for (c); (b) and (c) give
+the same reply for 32/40 messages.
 
-| Method | % relevant | % assumes_details | fallback rate |
-|---|---|---|---|
-| (a) Whoosh alone | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
-| (b) re-rank, `W_ANSWER = 0.0` | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
-| (c) re-rank, `W_ANSWER = 0.3` (app) | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
-| MiniLM re-rank (notebook 03, Kaggle) | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
+| Method | fallback rate | % relevant (of answered) | % assumes_details (of answered) | % useful overall |
+|---|---|---|---|---|
+| (a) Whoosh alone | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
+| (b) re-rank, question cosine only | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
+| (c) re-rank, 0.7 / 0.3 (app) | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
+| MiniLM re-rank (notebook 03, Kaggle) | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
+
+**MiniLM (second rating round).** Notebook 03 (Kaggle, not run locally) re-ranks the same top 20 for the same 40 queries
+with `all-MiniLM-L6-v2` and saves `retrieval/eval_minilm_replies.csv` (`query, reply, score, source_id`; score = MiniLM
+question cosine, no 0.09 threshold because the scale differs; fallback only when no top-3 answer has a safe reply).
+Download it from Kaggle, commit it, and rate it in a later round the same way.
 
 ## Sizes (limit: all three together < 50 MB)
 
@@ -220,5 +237,8 @@ but not stored, no word positions), and the TF-IDF uses `min_df=2` (182,890 term
 | `src/adapt_reply.py` | `adapt_reply()` and the safety pattern lists |
 | `notebooks/01_build_corpus.ipynb` | builds the corpus, cleaning table, length stats |
 | `notebooks/02_build_index_and_eval.ipynb` | builds index + TF-IDF, demo, raw-vs-adapted examples, evaluation, realistic (team-rated) evaluation |
-| `notebooks/03_embedding_rerank_gpu.ipynb` | optional MiniLM re-rank (Kaggle GPU; written, not run here) |
-| `eval_ratings.csv` | rating sheet for the realistic evaluation (written by notebook 02, filled in by the team) |
+| `notebooks/03_embedding_rerank_gpu.ipynb` | optional MiniLM re-rank (Kaggle GPU; written, not run here); also writes `eval_minilm_replies.csv` |
+| `eval_ratings.csv` | blind rating sheet for the realistic evaluation (written by notebook 02, filled in by the team) |
+| `eval_key.csv` | key for that sheet: methods, scores and source ids per `row_id` (not for raters) |
+| `eval_queries.csv` | the 40 realistic queries and their `need` (written by notebook 02, read by notebook 03) |
+| `eval_minilm_replies.csv` | MiniLM replies for the same 40 queries (written by notebook 03 on Kaggle; not there until it has run) |
