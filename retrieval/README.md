@@ -163,13 +163,14 @@ Three methods give a top-1 reply for each message (all from the same Whoosh top 
 
 | Method | What it is | Score | Threshold |
 |---|---|---|---|
-| (a) `whoosh_only` | Whoosh order: the first of the top 3 hits whose `adapt_reply()` is non-empty; fallback only if there are no hits or no safe reply in the top 3 | plain question cosine (weight 1.0), information only | none |
+| (a) `whoosh_only` | Whoosh order: the first of the top 3 hits with a safe reply; fallback only if there are no hits or no safe reply in the top 3 | plain question cosine (weight 1.0), information only | none |
 | (b) `rerank_w0.0` | the `retrieve()` logic ranked by question cosine only | plain question cosine (weight 1.0) | 0.09 |
 | (c) `rerank_w0.3` | the real `retrieve()`, used by the app | `0.7 * cos(question) + 0.3 * cos(answer)`, as `retrieve()` does | 0.09 |
 
 **Threshold note: (a) and MiniLM (notebook 03) have no score threshold; (b) and (c) use `THRESHOLD = 0.09`.** So the
 fallback rate of (a) and MiniLM only counts "no hit / no safe reply", while (b) and (c) also fall back when the best
-score is below 0.09. (a) uses plain `adapt_reply()`, not the `need`-aware reply that (b), (c) and MiniLM use.
+score is below 0.09. All methods build the reply the same way (`retrieve()`'s `need`-aware reply), so apart from
+that threshold they differ only in the ranking.
 
 ### Blind rating
 
@@ -177,7 +178,7 @@ Raters must not know which method wrote a reply, so the notebook writes three fi
 
 | File | For | Content |
 |---|---|---|
-| `eval_ratings.csv` | **raters** | `row_id, query, reply, relevant, assumes_details`. One row per **unique** (query, reply) pair over the three methods (a reply two or three methods agree on is rated once), fallback replies left out (they are counted automatically), shuffled with `random_state=42`. No method, score or source_id. **71 rows to fill in.** |
+| `eval_ratings.csv` | **raters** | `row_id, query, reply, relevant, assumes_details`. One row per **unique** (query, reply) pair over the three methods (a reply two or three methods agree on is rated once), fallback replies left out (they are counted automatically), shuffled with `random_state=42`. No method, score or source_id. **68 rows to fill in.** |
 | `eval_key.csv` | **not raters** | `row_id, methods, score_whoosh_only, score_rerank_w0.0, score_rerank_w0.3, source_id`: which methods gave each reply (e.g. `rerank_w0.0;rerank_w0.3`), their scores and the source id |
 | `eval_queries.csv` | notebooks | the 40 queries and their `need` (read by the last cell and by notebook 03) |
 
@@ -194,7 +195,7 @@ filled in yet". Re-running the notebook never overwrites a sheet that already ha
 of the three files, so sheet and key always match).
 
 Known without ratings (printed by the notebook): fallbacks 2/40 for (a), 8/40 for (b), 10/40 for (c); (b) and (c) give
-the same reply for 32/40 messages, all three methods for 6/40.
+the same reply for 32/40 messages, all three methods for 8/40.
 
 | Method | fallback rate | % relevant (of answered) | % assumes_details (of answered) | % useful overall |
 |---|---|---|---|---|
