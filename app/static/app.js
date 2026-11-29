@@ -230,15 +230,23 @@
     });
   }
 
+  // Help box: the numbers live ONLY here (one line per service, from safety/crisis.py).
+  // The chat bubble keeps the short, gentle reply text, and the student can keep writing.
   function showCrisis(data) {
-    fillWithPhoneLinks(crisisText, data.reply || "Kaan Pete Roi: 09612-119911. Emergency: 999.");
+    const services = (data.services || []).map((x) => String(x || "").trim()).filter(Boolean);
     crisisList.textContent = "";
-    (data.services || []).forEach((s) => {
+    services.forEach((s) => {
       const li = document.createElement("li");
       fillWithPhoneLinks(li, s);
       crisisList.appendChild(li);
     });
-    crisisEl.classList.remove("hidden");      // stays until the user closes it
+    // Older crisis replies kept the numbers in the reply text: then show that text in the box instead
+    const servicesHaveNumbers = services.some((s) => /\d{3}/.test(s));
+    crisisText.classList.toggle("hidden", servicesHaveNumbers);
+    if (!servicesHaveNumbers) {
+      fillWithPhoneLinks(crisisText, data.reply || "Kaan Pete Roi: 09612-119911\nEmergency: 999");
+    }
+    crisisEl.classList.remove("hidden");      // stays until the student closes it; shown again only if needed
   }
   crisisClose.addEventListener("click", () => crisisEl.classList.add("hidden"));
 

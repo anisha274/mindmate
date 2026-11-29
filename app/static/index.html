@@ -39,11 +39,13 @@
     <!-- Crisis banner: shown when risk = true, stays until the user closes it -->
     <div id="crisis" class="crisis hidden" role="alert">
       <div class="crisis-body">
-        <strong>You don't have to go through this alone.</strong>
-        <p id="crisis-text"></p>
-        <ul id="crisis-list"></ul>
+        <strong class="crisis-title">You don't have to go through this alone.</strong>
+        <p class="crisis-intro">Someone is ready to listen right now. Tap a number to call.</p>
+        <ul id="crisis-list" class="crisis-list"></ul>
+        <p id="crisis-text" class="crisis-fallback hidden"></p>
+        <p class="crisis-keep">You can keep writing to me here too.</p>
       </div>
-      <button type="button" id="crisis-close" class="crisis-close" aria-label="Close crisis banner">✕</button>
+      <button type="button" id="crisis-close" class="crisis-close" aria-label="Close help box">✕</button>
     </div>
 
     <section id="chat" class="chat" aria-live="polite"></section>

@@ -1,9 +1,14 @@
 from app.pipeline import handle_message
 
 
+def _shows_999(reply, services):
+    # 999 must reach the student: in the reply text or in the help box (services)
+    return "999" in reply or any("999" in s for s in services)
+
+
 def test_crisis_first():
     r = handle_message("t1", "I want to end my life")
-    assert r.risk and "999" in r.reply
+    assert r.risk and _shows_999(r.reply, r.services)
 
 
 def test_use_case_cant_sleep():
@@ -23,6 +28,12 @@ def test_crisis_reply_has_no_task():
     r = handle_message("t3", "I want to end my life")
     assert r.risk is True
     assert r.task is None and r.follow_up is False      # helplines and nothing else
+
+
+def test_chat_continues_after_crisis():
+    handle_message("t8", "I want to end my life")
+    r = handle_message("t8", "thank you, I'm a bit calmer now")
+    assert r.risk is False and r.reply.strip()          # the conversation keeps going
 
 
 def test_empty_message_does_not_crash():
@@ -70,7 +81,17 @@ def test_chat_endpoint_contract():
     assert data["need"] in ["vent", "advice", "task", "unclear"]
 
 
+def test_startup_warm_up_never_raises():
+    from app.server import warm_up
+    assert warm_up() in (True, False)      # loads the retrieval index; must never crash the server
+
+
+def test_server_starts_with_warm_up():
+    with TestClient(app) as c:             # "with" runs the startup warm-up
+        assert c.get("/health").json() == {"status": "ok"}
+
+
 def test_chat_endpoint_crisis():
     r = client.post("/chat", json={"session_id": "t7", "text": "I want to end my life"})
     data = r.json()
-    assert data["risk"] is True and "999" in data["reply"]
+    assert data["risk"] is True and _shows_999(data["reply"], data["services"])
