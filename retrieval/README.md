@@ -115,9 +115,9 @@ few words swapped with a small synonym dictionary. A hit = same `id` or same nor
 
 | Method | top-1 | top-5 | avg ms/query |
 |---|---|---|---|
-| (a) Whoosh ranking alone | 0.985 | 1.000 | 712 |
-| (b) Whoosh + TF-IDF, question cosine only (previous re-rank) | 0.990 | 1.000 | 717 |
-| (c) Whoosh + TF-IDF, 0.7 question + 0.3 answer (**used by the app**) | 0.990 | 1.000 | 722 |
+| (a) Whoosh ranking alone | 0.985 | 1.000 | 678 |
+| (b) Whoosh + TF-IDF, question cosine only (previous re-rank) | 0.990 | 1.000 | 682 |
+| (c) Whoosh + TF-IDF, 0.7 question + 0.3 answer (**used by the app**) | 0.990 | 1.000 | 686 |
 
 Fallback rate on these queries: 0.0% (0/200). The safety filter skipped the #1 candidate of (c) for 5.0% (10/200).
 
@@ -150,6 +150,65 @@ Known limits: the corpus has little on homesickness, parental pressure or failin
 (0.099) can score lower than an off-topic one (0.298). Fixing that needs better data or a semantic re-ranker
 (notebook 03), not a higher threshold.
 
+## Realistic evaluation (team-rated)
+
+The top-k test above only checks near-duplicates, so notebook 02 ends with a second test on **40 realistic student
+messages**: exam stress, sleep, loneliness, homesickness, family pressure, relationships, self-esteem, failure and
+burnout, written short and informal like a Bangladeshi university student would type (23 vent-style, 17 advice-style,
+a few with Banglish). 14 of them are Member 3's non-crisis vent/advice messages from `safety/tests/test_messages.csv`;
+one more of those, "I just need to talk to someone", is left out because `check_crisis()` flags it, so the app never
+sends it to retrieval. No crisis or self-harm messages are included.
+
+Three methods give a top-1 reply for each message (all from the same Whoosh top 20):
+
+| Method | What it is | Score | Threshold |
+|---|---|---|---|
+| (a) `whoosh_only` | Whoosh order: the first of the top 3 hits with a safe reply; fallback only if there are no hits or no safe reply in the top 3 | plain question cosine (weight 1.0), information only | none |
+| (b) `rerank_w0.0` | the `retrieve()` logic ranked by question cosine only | plain question cosine (weight 1.0) | 0.09 |
+| (c) `rerank_w0.3` | the real `retrieve()`, used by the app | `0.7 * cos(question) + 0.3 * cos(answer)`, as `retrieve()` does | 0.09 |
+
+**Threshold note: (a) and MiniLM (notebook 03) have no score threshold; (b) and (c) use `THRESHOLD = 0.09`.** So the
+fallback rate of (a) and MiniLM only counts "no hit / no safe reply", while (b) and (c) also fall back when the best
+score is below 0.09. All methods build the reply the same way (`retrieve()`'s `need`-aware reply), so apart from
+that threshold they differ only in the ranking.
+
+### Blind rating
+
+Raters must not know which method wrote a reply, so the notebook writes three files into `retrieval/`:
+
+| File | For | Content |
+|---|---|---|
+| `eval_ratings.csv` | **raters** | `row_id, query, reply, relevant, assumes_details`. One row per **unique** (query, reply) pair over the three methods (a reply two or three methods agree on is rated once), fallback replies left out (they are counted automatically), shuffled with `random_state=42`. No method, score or source_id. **68 rows to fill in.** |
+| `eval_key.csv` | **not raters** | `row_id, methods, score_whoosh_only, score_rerank_w0.0, score_rerank_w0.3, source_id`: which methods gave each reply (e.g. `rerank_w0.0;rerank_w0.3`), their scores and the source id |
+| `eval_queries.csv` | notebooks | the 40 queries and their `need` (read by the last cell and by notebook 03) |
+
+Fill `relevant` and `assumes_details` with **1 or 0**:
+
+1. **`relevant`**: does the reply actually respond to what the student said?
+2. **`assumes_details`**: does the reply assume things the student never said (e.g. "feel hated by your parents",
+   "that anxiety")?
+
+Then run the last cell of notebook 02. It joins the ratings with the key and prints, per method: fallback rate (over
+all 40 queries), `% relevant` and `% assumes_details` **of the replies that were answered**, and `% useful overall`
+(relevant replies / 40, so a fallback never counts as useful). While the columns are empty it prints "Ratings not
+filled in yet". Re-running the notebook never overwrites a sheet that already has ratings in it (it then writes none
+of the three files, so sheet and key always match).
+
+Known without ratings (printed by the notebook): fallbacks 2/40 for (a), 8/40 for (b), 10/40 for (c); (b) and (c) give
+the same reply for 32/40 messages, all three methods for 8/40.
+
+| Method | fallback rate | % relevant (of answered) | % assumes_details (of answered) | % useful overall |
+|---|---|---|---|---|
+| (a) Whoosh alone | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
+| (b) re-rank, question cosine only | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
+| (c) re-rank, 0.7 / 0.3 (app) | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
+| MiniLM re-rank (notebook 03, Kaggle) | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings | to be filled after team ratings |
+
+**MiniLM (second rating round).** Notebook 03 (Kaggle, not run locally) re-ranks the same top 20 for the same 40 queries
+with `all-MiniLM-L6-v2` and saves `retrieval/eval_minilm_replies.csv` (`query, reply, score, source_id`; score = MiniLM
+question cosine; no 0.09 threshold, like (a) and because the scale differs; fallback only when no top-3 answer has a safe reply).
+Download it from Kaggle, commit it, and rate it in a later round the same way.
+
 ## Sizes (limit: all three together < 50 MB)
 
 | File | Size |
@@ -178,5 +237,9 @@ but not stored, no word positions), and the TF-IDF uses `min_df=2` (182,890 term
 | `src/retrieve.py` | `retrieve()`, TF-IDF fit helper (offline) and loader |
 | `src/adapt_reply.py` | `adapt_reply()` and the safety pattern lists |
 | `notebooks/01_build_corpus.ipynb` | builds the corpus, cleaning table, length stats |
-| `notebooks/02_build_index_and_eval.ipynb` | builds index + TF-IDF, demo, raw-vs-adapted examples, evaluation |
-| `notebooks/03_embedding_rerank_gpu.ipynb` | optional MiniLM re-rank (Kaggle GPU; written, not run here) |
+| `notebooks/02_build_index_and_eval.ipynb` | builds index + TF-IDF, demo, raw-vs-adapted examples, evaluation, realistic (team-rated) evaluation |
+| `notebooks/03_embedding_rerank_gpu.ipynb` | optional MiniLM re-rank (Kaggle GPU; written, not run here); also writes `eval_minilm_replies.csv` |
+| `eval_ratings.csv` | blind rating sheet for the realistic evaluation (written by notebook 02, filled in by the team) |
+| `eval_key.csv` | key for that sheet: methods, scores and source ids per `row_id` (not for raters) |
+| `eval_queries.csv` | the 40 realistic queries and their `need` (written by notebook 02, read by notebook 03) |
+| `eval_minilm_replies.csv` | MiniLM replies for the same 40 queries (written by notebook 03 on Kaggle; not there until it has run) |
