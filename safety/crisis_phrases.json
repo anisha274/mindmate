@@ -1,5 +1,5 @@
 {
-  "_note": "Owner: Member 3 (Anisha). Lower-case phrases matched after normalisation (see crisis.py). Recall matters more than precision: when in doubt, add the phrase.",
+  "_note": "Owner: Member 3 (Anisha). Lower-case phrases matched after normalisation (see crisis.py). Recall matters more than precision: when in doubt, add the phrase. safe_idioms = harmless phrases removed BEFORE matching and before the model, e.g. asking to be listened to; a risk sentence in the same message is still caught.",
   "phrases": [
     "kill myself",
     "killing myself",
@@ -109,6 +109,22 @@
     "killing it",
     "dead tired",
     "phone is dead",
-    "battery is dead"
+    "battery is dead",
+    "want someone to listen",
+    "need someone to listen",
+    "someone to listen to me",
+    "just listen to me",
+    "want to talk to someone",
+    "need to talk to someone",
+    "just want to talk",
+    "just need to talk",
+    "want someone to talk to",
+    "need someone to talk to",
+    "want to vent",
+    "need to vent",
+    "just want to share",
+    "kotha bolte chai",
+    "amar kotha shuno",
+    "keu amar kotha shunuk"
   ]
 }

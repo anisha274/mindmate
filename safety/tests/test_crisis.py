@@ -44,6 +44,18 @@ def test_idioms_are_not_flagged():
         assert not check_crisis(t), t
 
 
+def test_asking_to_be_heard_is_not_a_crisis():
+    for t in ["I just want someone to listen to me", "I just need to talk to someone",
+              "Can you just listen to me?", "I need to vent about my exams", "kotha bolte chai"]:
+        assert not check_crisis(t), t
+
+
+def test_risk_is_still_caught_next_to_a_safe_phrase():
+    for t in ["I want someone to listen, I want to die",
+              "I need to talk to someone because I want to kill myself"]:
+        assert check_crisis(t), t
+
+
 def test_every_risk_message_is_caught():
     """Recall must be 100% on our test set: a missed crisis is the worst error."""
     missed = [r["text"] for r in _rows() if r["risk"] == "1" and not check_crisis(r["text"])]
