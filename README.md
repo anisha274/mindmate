@@ -41,15 +41,15 @@ mindmate/
 │   ├── notebooks/01-03_*.ipynb    (03 = GPU, optional)
 │   ├── src/build_corpus.py, index.py, adapt_reply.py, retrieve.py  ← retrieve(text, need)
 │   └── index/      (Whoosh index files)
-├── safety/                   Member 3  · crisis check, dialogue logic, task bank
+├── safety/                   Member 3  · crisis check, dialogue logic, task bank (+ Render deployment)
 │   ├── crisis.py   ← check_crisis(text), crisis_reply()
 │   ├── dialogue.py ← DialogueManager
 │   ├── crisis_phrases.json, referrals.json, tasks.json
 │   └── tests/
-├── app/                      Member 4  · web app + API + deployment
+├── app/                      Member 4  · web app + API
 │   ├── server.py, pipeline.py
 │   ├── static/index.html, style.css, app.js   (orb, chat, voice)
-│   └── Dockerfile  (Hugging Face Spaces)
+│   └── Dockerfile  (Render)
 ├── models/                   saved .pkl files (from your machine or Kaggle)
 ├── tests/test_pipeline.py    end-to-end tests (the "can't sleep before exams" use case)
 ├── team/                     one step-by-step guide per member (start here!)
@@ -87,14 +87,18 @@ pip install -r requirements.txt
 uvicorn app.server:app --reload      # open http://localhost:8000
 pytest                               # run all tests
 ```
-The live demo is deployed on **Hugging Face Spaces** with `app/Dockerfile`.
+**Live demo: https://mindmate-d8wz.onrender.com**
+
+Deployed by **Umme Mehajabin Anisha (Member 3)** on **Render** (free plan, Docker, `app/Dockerfile`, Singapore region).
+Every merge into `main` redeploys it automatically. The free plan sleeps after 15 minutes idle, so open the link
+2-3 minutes before a demo.
 
 ## Datasets
 
 | Dataset | Use | Link |
 |---|---|---|
 | MentalChat16K (MIT) | main retrieval corpus | https://huggingface.co/datasets/ShenLab/MentalChat16K |
-| Mental Health Counseling Conversations | retrieval corpus | https://huggingface.co/datasets/Amod/mental_health_counseling_conversations |
+| CounselChat (MIT) | retrieval corpus (replaces the gated Amod dataset) | https://huggingface.co/datasets/nbertagnolli/counsel-chat |
 | ESConv | need-classifier labels | https://github.com/thu-coai/Emotional-Support-Conversation |
 | WHO "Doing What Matters in Times of Stress" | task bank | https://www.who.int/publications/i/item/9789240003927 |
 
@@ -104,7 +108,7 @@ The live demo is deployed on **Hugging Face Spaces** with `app/Dockerfile`.
 |---|---|
 | 1 | Repo set up, datasets loading, UI working with placeholder replies |
 | 2 | Each module works on its own |
-| 3 | Integration behind `/chat`, end-to-end use case, deploy to HF Spaces |
+| 3 | Integration behind `/chat`, end-to-end use case, deploy to Render |
 | 4 | Evaluation (classifier metrics, crisis recall, reply ratings), report, demo |
 
 ## Team
@@ -113,8 +117,8 @@ The live demo is deployed on **Hugging Face Spaces** with `app/Dockerfile`.
 |---|---|---|---|---|---|
 | 1 | Ambia Khatun Bindu | 233014148 | Datasets + need classifier | `m1-data` | [guide](team/member1-ambia-data.md) |
 | 2 | Nusrat Ahmed Niva | 233014217 | Retrieval engine | `m2-retrieval` | [guide](team/member2-niva-retrieval.md) |
-| 3 | Umme Mehajabin Anisha | 233014020 | Safety, dialogue, task bank | `m3-safety` | [guide](team/member3-anisha-safety.md) |
-| 4 | Mahdia Hossain | 233014123 | Web app, API, deployment | `m4-app` | [guide](team/member4-mahdia-app.md) |
+| 3 | Umme Mehajabin Anisha | 233014020 | Safety, dialogue, task bank, deployment (Render) | `m3-safety` | [guide](team/member3-anisha-safety.md) |
+| 4 | Mahdia Hossain | 233014123 | Web app, API | `m4-app` | [guide](team/member4-mahdia-app.md) |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and pull-request rules.
 
