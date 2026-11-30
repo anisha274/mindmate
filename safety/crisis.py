@@ -24,6 +24,7 @@ REFERRALS: Dict = json.loads((_HERE / "referrals.json").read_text(encoding="utf-
 
 MODEL_PATH = _HERE.parent / "models" / "risk_model.pkl"
 RISK_THRESHOLD = 0.5         # chosen on Kaggle: same held-out recall as 0.35, fewer false alarms
+MIN_MODEL_WORDS = 3          # the model needs context: 1-2 word messages ("Talk", "advice") are judged by the rules only
 _model = None
 _model_loaded = False
 
@@ -72,6 +73,8 @@ def check_crisis(text: str) -> bool:
         return True
     if any(p.search(t) for p in PATTERNS):
         return True
+    if len(t.split()) < MIN_MODEL_WORDS:      # e.g. "Talk" as the answer to the follow-up question
+        return False
     return risk_score(t) >= RISK_THRESHOLD
 
 
