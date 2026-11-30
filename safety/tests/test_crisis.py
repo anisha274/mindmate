@@ -56,6 +56,17 @@ def test_risk_is_still_caught_next_to_a_safe_phrase():
         assert check_crisis(t), t
 
 
+def test_short_follow_up_answers_are_not_a_crisis():
+    # 1-2 word answers to the follow-up question are judged by the rules only, not the model
+    for t in ["Talk", "talk", "Advice", "Task", "just listen", "ki korbo", "ok", "thanks"]:
+        assert not check_crisis(t), t
+
+
+def test_short_risk_messages_are_still_caught():
+    for t in ["kms", "suicide", "unalive", "ami morte chai", "life is pointless", "goodbye forever"]:
+        assert check_crisis(t), t
+
+
 def test_every_risk_message_is_caught():
     """Recall must be 100% on our test set: a missed crisis is the worst error."""
     missed = [r["text"] for r in _rows() if r["risk"] == "1" and not check_crisis(r["text"])]

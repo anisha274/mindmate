@@ -80,7 +80,10 @@
     "bachar mane nai",
     "morei jabo",
     "সব শেষ",
-    "আর পারছি না"
+    "আর পারছি না",
+    "unalive",
+    "unalive myself",
+    "goodbye forever"
   ],
   "patterns": [
     "\\b(want|wanna|going|plan|planning|ready)( to)? (die|disappear|end (it|things|everything|my life))\\b",
