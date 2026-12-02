@@ -95,7 +95,9 @@ def handle_message(session_id: str, text: str) -> ChatResponse:
         context = state.pop("pending_text", "")
 
     # 2b. "no / I don't want this / chai na" right after a task: no more tasks for now, just listen
-    if need is None and state.get("last_task_id") and DialogueManager.is_refusal(text):
+    # (not when the same message asks for a task, e.g. "something else to do please")
+    if (need is None and state.get("last_task_id") and DialogueManager.is_refusal(text)
+            and DialogueManager.rule_need(text) != "task"):
         declined = state.setdefault("declined_tasks", [])
         if state["last_task_id"] not in declined:
             declined.append(state["last_task_id"])
