@@ -29,11 +29,41 @@ TAG_KEYWORDS = {
 }
 
 TASK_ANSWERS = ["something to do", "something to try", "give me something", "a task", "task", "exercise",
-                "activity", "right now", "kichu korte chai", "kichu ekta korte", "ki kora jay ekhon"]
+                "activity", "right now", "kichu korte chai", "kichu ekta korte", "ki kora jay ekhon",
+                "kichu korte dao", "kaj dao", "ekta kaj", "কিছু করতে দাও"]
 ADVICE_ANSWERS = ["advice", "advise", "suggest", "suggestion", "tips", "tip", "what should i do", "how do i",
-                  "how can i", "help me fix", "solution", "ki korbo", "kivabe"]
+                  "how can i", "help me fix", "solution", "ki korbo", "kivabe",
+                  "poramorsho", "poramarsho", "ki kora uchit", "upay", "পরামর্শ", "কি করবো"]
 VENT_ANSWERS = ["talk", "listen", "vent", "just want someone", "hear me", "let it out", "share",
-                "kotha bolte chai", "kotha bolbo", "shuno"]
+                "kotha bolte chai", "kotha bolbo", "shuno", "ami bolte chai", "শুধু শোনো", "কথা বলতে চাই"]
+
+# Clear requests the need classifier may miss (it was trained on English only). Checked BEFORE the
+# classifier, as whole words, so plain feelings ("I can't sleep") still go to the model.
+RULE_VENT = ["just listen", "listen to me", "just want to talk", "want to talk", "need to talk", "want to vent",
+             "need to vent", "shudhu shuno", "amar kotha shuno", "kotha bolte chai", "kotha bolbo",
+             "ami bolte chai", "শুধু শোনো", "কথা বলতে চাই"]
+RULE_ADVICE = ["poramorsho", "poramarsho", "ki korbo", "ki kora uchit", "kivabe", "upay", "what should i do",
+               "any advice", "give me advice", "some tips", "পরামর্শ", "কি করবো"]
+RULE_TASK = ["kichu korte dao", "kichu ekta korte", "kaj dao", "ekta kaj", "something to do", "give me a task",
+             "give me an exercise", "কিছু করতে দাও"]
+
+# "No / I don't want this" in English, Banglish and Bangla. Bare short words ("no", "na") only count
+# when the whole message is short, so "I have no friends" is not a refusal.
+REFUSAL_PHRASES = ["dont want", "don't want", "do not want", "dont wanna", "no thanks", "not now", "not this",
+                   "not that", "something else", "chai na", "chaina", "korbo na", "korte chai na", "lagbe na",
+                   "dorkar nai", "dorkar nei", "na thak", "চাই না", "লাগবে না", "করবো না"]
+REFUSAL_SHORT_WORDS = {"no", "nope", "nah", "na", "not", "thak"}
+
+
+def _has(t: str, phrases) -> bool:
+    """Whole-word match for Latin script, plain substring for Bangla script."""
+    for p in phrases:
+        if re.search(r"[\u0980-\u09ff]", p):
+            if p in t:
+                return True
+        elif re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", t):
+            return True
+    return False
 
 
 def _norm(text: str) -> str:
@@ -70,6 +100,27 @@ class DialogueManager:
             return TASKS[0]
         best = max(TASKS, key=lambda k: (len(tags & set(k.get("tags", []))), -TASKS.index(k)))
         return best if tags & set(best.get("tags", [])) else TASKS[0]
+
+    @staticmethod
+    def is_refusal(text: str) -> bool:
+        """True for "no / I don't want this / chai na" (used right after a task was offered)."""
+        t = _norm(text)
+        if _has(t, REFUSAL_PHRASES):
+            return True
+        words = re.findall(r"\w+", t)
+        return 0 < len(words) <= 3 and any(w in REFUSAL_SHORT_WORDS for w in words)
+
+    @staticmethod
+    def rule_need(text: str) -> Optional[str]:
+        """"vent" | "advice" | "task" for a clear request in English/Banglish/Bangla, else None."""
+        t = _norm(text)
+        if _has(t, RULE_VENT):
+            return "vent"
+        if _has(t, RULE_ADVICE):
+            return "advice"
+        if _has(t, RULE_TASK):
+            return "task"
+        return None
 
     @staticmethod
     def resolve_follow_up_answer(text: str) -> Optional[str]:
