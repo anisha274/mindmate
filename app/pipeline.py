@@ -32,6 +32,8 @@ dm = DialogueManager()
 EMPTY_REPLY = "I'm here whenever you're ready. How are you feeling today?"
 LISTENING_FALLBACK = ("Thank you for telling me. I'm here and I'm listening. "
                       "Would you like to tell me a little more about what has been happening?")
+LISTEN_INVITE = ("Of course. I'm here and I'm listening, take your time. "
+                 "What's been on your mind?")
 SKIP_TASK_REPLY = ("That's okay, we don't have to do that one. I'm here to listen. "
                    "Would you like to tell me what's on your mind?")
 
@@ -139,4 +141,8 @@ def handle_message(session_id: str, text: str) -> ChatResponse:
             return ChatResponse(reply=reply, need="task", task=task, services=["campus counselor"])
         need = "advice"                   # no matching task -> fall back to a counselor answer
 
-    return ChatResponse(reply=_safe_retrieve(query, need), need=need)
+    # "I just want someone to listen" has no topic to search for: invite them to share instead
+    if need == "vent" and DialogueManager.is_listen_request(query):
+        return ChatResponse(reply=LISTEN_INVITE, need="vent")
+
+    return ChatResponse(reply=_safe_retrieve(DialogueManager.topic_text(query), need), need=need)

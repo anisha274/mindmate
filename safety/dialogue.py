@@ -55,6 +55,17 @@ REFUSAL_PHRASES = ["dont want", "don't want", "do not want", "dont wanna", "no t
                    "dorkar nai", "dorkar nei", "na thak", "চাই না", "লাগবে না", "করবো না"]
 REFUSAL_SHORT_WORDS = {"no", "nope", "nah", "na", "not", "thak"}
 
+# "I just want someone to listen" / "can we talk?" / "shudhu amar kotha shuno": a request to be heard
+# with no topic yet. Searching the counselor answers with these words finds a random answer, so the
+# app invites the student to share instead. Any other word (a topic) means it is not "only" a request.
+LISTEN_WORDS = {"listen", "talk", "vent", "hear", "heard", "shuno", "shono", "kotha", "শোনো", "শুনো", "কথা"}
+LISTEN_FILLER = {"i", "i'm", "im", "just", "want", "wanna", "need", "someone", "somebody", "anyone", "anybody",
+                 "to", "me", "can", "could", "would", "will", "you", "please", "pls", "plz", "like", "a", "the",
+                 "with", "who", "here", "be", "there", "for", "out", "and", "we", "us", "about", "it", "talking",
+                 "listening", "only", "really", "ok", "okay", "hi", "hello", "hey", "do", "is", "are", "of",
+                 "ami", "amar", "shudhu", "sudhu", "chai", "keu", "ekjon", "bolte", "bolbo", "boli", "ektu",
+                 "একটু", "আমি", "আমার", "শুধু", "চাই", "বলতে", "কেউ"}
+
 
 def _has(t: str, phrases) -> bool:
     """Whole-word match for Latin script, plain substring for Bangla script."""
@@ -122,6 +133,27 @@ class DialogueManager:
         if _has(t, RULE_TASK):
             return "task"
         return None
+
+    @staticmethod
+    def topic_text(text: str) -> str:
+        """The message without "I want to talk / listen to me" words, for the counselor search.
+
+        "I want to talk about my exam results" -> "about my exam results": the request words matched
+        unrelated answers ("my mother is combative when I don't want to talk"). Returns the original
+        text if nothing would be left.
+        """
+        drop = LISTEN_WORDS | {"want", "wanna", "need", "talking", "listening", "chai", "bolte", "bolbo"}
+        kept = [w for w in str(text).split() if w.lower().strip(".,!?;:'\"()।") not in drop]
+        return " ".join(kept) if kept else str(text)
+
+    @staticmethod
+    def is_listen_request(text: str) -> bool:
+        """True when the message only asks to be listened to, with no topic yet."""
+        words = [w.strip(".,!?;:'\"()।") for w in _norm(text).split()]
+        words = [w for w in words if w]
+        if not words or not any(w in LISTEN_WORDS for w in words):
+            return False
+        return all(w in LISTEN_WORDS or w in LISTEN_FILLER for w in words)
 
     @staticmethod
     def resolve_follow_up_answer(text: str) -> Optional[str]:
