@@ -22,6 +22,8 @@ def test_rule_need_banglish_and_english():
     assert DM.rule_need("ekhon ki korbo bolo") == "advice"
     assert DM.rule_need("amake kichu korte dao") == "task"
     assert DM.rule_need("give me something to do") == "task"
+    assert DM.rule_need("something else to do please") == "task"
+    assert DM.rule_need("onno kichu dao") == "task"
     assert DM.rule_need("I can't sleep before exams") is None      # plain feelings still go to the model
 
 
@@ -60,6 +62,13 @@ def test_task_after_refusal_is_never_the_declined_one(monkeypatch):
     handle_message("td1", "chai na")
     again = handle_message("td1", "kichu korte dao")
     assert again.need == "task" and again.task.id != first.task.id
+
+
+def test_something_else_after_a_task_gives_a_different_task(monkeypatch):
+    monkeypatch.setattr(pipeline, "predict_need", _always("unclear"))
+    first = handle_message("se1", "give me something to do right now")
+    second = handle_message("se1", "something else to do please")
+    assert second.need == "task" and second.task.id != first.task.id
 
 
 def test_crisis_still_first():

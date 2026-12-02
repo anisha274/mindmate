@@ -45,6 +45,8 @@ RULE_VENT = ["just listen", "listen to me", "just want to talk", "want to talk",
 RULE_ADVICE = ["poramorsho", "poramarsho", "ki korbo", "ki kora uchit", "kivabe", "upay", "what should i do",
                "any advice", "give me advice", "some tips", "পরামর্শ", "কি করবো"]
 RULE_TASK = ["kichu korte dao", "kichu ekta korte", "kaj dao", "ekta kaj", "something to do", "give me a task",
+             "something else to do", "something else please", "another one", "another task", "another exercise",
+             "onno kichu dao", "arekta dao",
              "give me an exercise", "কিছু করতে দাও"]
 
 # "No / I don't want this" in English, Banglish and Bangla. Bare short words ("no", "na") only count
