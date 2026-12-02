@@ -51,9 +51,10 @@ def test_banglish_vent_and_advice_beat_a_wrong_classifier(monkeypatch):
     monkeypatch.setattr(pipeline, "retrieve", _retrieve_stub(seen))
     r = handle_message("bv1", "ami kotha bolte chai")
     assert r.need == "vent" and r.task is None
+    assert r.reply == pipeline.LISTEN_INVITE      # only asks to be heard: invite, no counselor search
     r = handle_message("bv2", "poramorsho dao")
     assert r.need == "advice" and r.task is None
-    assert [n for _, n in seen] == ["vent", "advice"]
+    assert [n for _, n in seen] == ["advice"]
 
 
 def test_task_after_refusal_is_never_the_declined_one(monkeypatch):
@@ -74,3 +75,25 @@ def test_something_else_after_a_task_gives_a_different_task(monkeypatch):
 def test_crisis_still_first():
     assert handle_message("cr1", "ami ar parchi na, morte ichche kore").risk
     assert handle_message("cr2", "I don't want to live anymore").risk
+
+
+def test_listen_request_only_is_detected():
+    from safety.dialogue import DialogueManager as D
+    for t in ["I just want someone to listen", "can we talk?", "I need to vent", "shudhu amar kotha shuno",
+              "ami kotha bolte chai", "Talk talk about it", "শুধু শোনো"]:
+        assert D.is_listen_request(t), t
+    for t in ["I want to talk about my exam results", "nobody listens to me at home",
+              "my parents never hear me", "I failed my exam"]:
+        assert not D.is_listen_request(t), t
+
+
+def test_listen_request_gets_an_invitation_not_a_random_answer():
+    from app import pipeline
+    r = pipeline.handle_message("listen-1", "I just want someone to listen")
+    assert r.reply == pipeline.LISTEN_INVITE and r.need == "vent" and not r.risk
+
+
+def test_search_text_drops_the_talk_request_words():
+    from safety.dialogue import DialogueManager as D
+    assert D.topic_text("I want to talk about my exam results") == "I to about my exam results"
+    assert D.topic_text("talk") == "talk"          # nothing left -> unchanged
