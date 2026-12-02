@@ -10,12 +10,19 @@ Follow-up context: when we ask the follow-up question, the student's message is 
 session state ("pending_text"). Their short answer ("what should I do", "something to do") only
 decides the need; the task pick and the counselor search use the ORIGINAL message + the answer,
 so "I failed my exam..." -> "what should I do" still finds an answer about exams.
+
+No repeated task: the session state keeps the last task given ("last_task_id") and every task the
+student said no to ("declined_tasks"). If one of those would be given again:
+    - the student is saying no ("chai na", "don't want", "no") -> a gentle listening reply, no task,
+      and that task is never offered again in this chat
+    - otherwise (they want something else to do)                -> a DIFFERENT task from the bank
 """
 import logging
+import re
 
 from shared.contract import ChatResponse, Task, NEEDS
 from safety.crisis import check_crisis, crisis_reply
-from safety.dialogue import DialogueManager, FOLLOW_UP
+from safety.dialogue import DialogueManager, FOLLOW_UP, TASKS
 from data.src.need_classifier import predict_need
 from retrieval.src.retrieve import retrieve
 
@@ -25,6 +32,11 @@ dm = DialogueManager()
 EMPTY_REPLY = "I'm here whenever you're ready. How are you feeling today?"
 LISTENING_FALLBACK = ("Thank you for telling me. I'm here and I'm listening. "
                       "Would you like to tell me a little more about what has been happening?")
+SKIP_TASK_REPLY = ("That's okay, we don't have to do that one. I'm here to listen. "
+                   "Would you like to tell me what's on your mind?")
+
+# "no / don't want" in English and Banglish, only used when the same task would be repeated
+REFUSAL = re.compile(r"\b(no|nope|nah|not|don'?t|do not|won'?t|na|chai na|chaina|korbo na|lagbe na)\b")
 
 
 def _safe_predict(text: str) -> str:
@@ -46,6 +58,19 @@ def _safe_retrieve(text: str, need: str) -> str:
         log.exception("retrieve failed")
         reply = ""
     return reply.strip() or LISTENING_FALLBACK
+
+
+def _is_refusal(text: str) -> bool:
+    return bool(REFUSAL.search(text.lower().replace("’", "'")))
+
+
+def _other_task(query: str, exclude_ids: set):
+    """Best-matching task from the bank that is not in exclude_ids (same tag scoring as pick_task)."""
+    others = [k for k in TASKS if k.get("id") not in exclude_ids]
+    if not others:
+        return None
+    tags = set(DialogueManager.detect_tags(query))
+    return max(others, key=lambda k: (len(tags & set(k.get("tags", []))), -others.index(k)))
 
 
 def handle_message(session_id: str, text: str) -> ChatResponse:
@@ -88,7 +113,17 @@ def handle_message(session_id: str, text: str) -> ChatResponse:
     # 5. reply: a task from the vetted bank, or a counselor answer
     if need == "task":
         t = dm.pick_task(text, context=context)
+        declined = state.setdefault("declined_tasks", [])
+        avoid = set(declined) | {state.get("last_task_id")}
+        if t and t.get("id") in avoid:
+            if _is_refusal(text):         # "ami egula korte chai na" -> no task now, listen instead
+                if t["id"] not in declined:
+                    declined.append(t["id"])
+                state["last_task_id"] = None
+                return ChatResponse(reply=SKIP_TASK_REPLY, need="vent")
+            t = _other_task(query, avoid)
         if t:
+            state["last_task_id"] = t["id"]
             task = Task(id=t["id"], title=t["title"], steps=t["steps"], source=t.get("source", ""))
             reply = f"Let's try one small thing: {t['title'].lower()}. " + " ".join(f"{s}." for s in t["steps"])
             return ChatResponse(reply=reply, need="task", task=task, services=["campus counselor"])

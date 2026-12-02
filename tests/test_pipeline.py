@@ -95,3 +95,35 @@ def test_chat_endpoint_crisis():
     r = client.post("/chat", json={"session_id": "t7", "text": "I want to end my life"})
     data = r.json()
     assert data["risk"] is True and _shows_999(data["reply"], data["services"])
+
+
+# ---------------- Member 4: never repeat the task just given ----------------
+import app.pipeline as _pipeline
+
+
+def _always_task(_text):
+    return "task", 0.9                    # force the task path, whatever the need model says
+
+
+def test_refusing_a_task_does_not_repeat_it(monkeypatch):
+    monkeypatch.setattr(_pipeline, "predict_need", _always_task)
+    first = handle_message("rep1", "give me something to do")
+    assert first.task is not None
+    r = handle_message("rep1", "ami egula korte chai na")      # "I don't want to do these"
+    assert r.task is None and r.need == "vent" and r.risk is False
+
+
+def test_asking_again_gives_a_different_task(monkeypatch):
+    monkeypatch.setattr(_pipeline, "predict_need", _always_task)
+    first = handle_message("rep2", "give me something to do")
+    second = handle_message("rep2", "something else to do please")
+    assert first.task is not None and second.task is not None
+    assert second.task.id != first.task.id
+
+
+def test_declined_task_is_not_offered_again(monkeypatch):
+    monkeypatch.setattr(_pipeline, "predict_need", _always_task)
+    first = handle_message("rep3", "give me something to do")
+    handle_message("rep3", "I don't want to do this")
+    later = handle_message("rep3", "ok give me something to do")
+    assert later.task is not None and later.task.id != first.task.id
