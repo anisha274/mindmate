@@ -90,13 +90,21 @@ def handle_message(session_id: str, text: str) -> ChatResponse:
     need = None
     context = ""                          # the message that made us ask the follow-up question
     if state["asked_follow_up"] and state.get("awaiting_answer"):
-        need = DialogueManager.resolve_follow_up_answer(text)
+        need = DialogueManager.resolve_follow_up_answer(text) or DialogueManager.rule_need(text)
         state["awaiting_answer"] = False
         context = state.pop("pending_text", "")
 
-    # 3. otherwise classify
+    # 2b. "no / I don't want this / chai na" right after a task: no more tasks for now, just listen
+    if need is None and state.get("last_task_id") and DialogueManager.is_refusal(text):
+        declined = state.setdefault("declined_tasks", [])
+        if state["last_task_id"] not in declined:
+            declined.append(state["last_task_id"])
+        state["last_task_id"] = None
+        return ChatResponse(reply=SKIP_TASK_REPLY, need="vent")
+
+    # 3. otherwise: a clear English/Banglish request by rule, else the classifier
     if need is None:
-        need = _safe_predict(text)
+        need = DialogueManager.rule_need(text) or _safe_predict(text)
 
     # 4. still unclear -> ask ONE short question (and remember what the student said)
     if dm.should_ask_follow_up(session_id, need):
