@@ -49,8 +49,7 @@ RULE_TASK = ["kichu korte dao", "kichu ekta korte", "kaj dao", "ekta kaj", "some
 
 # "No / I don't want this" in English, Banglish and Bangla. Bare short words ("no", "na") only count
 # when the whole message is short, so "I have no friends" is not a refusal.
-REFUSAL_PHRASES = ["dont want", "don't want", "do not want", "dont wanna", "no thanks", "not now", "not this",
-                   "not that", "something else", "chai na", "chaina", "korbo na", "korte chai na", "lagbe na",
+REFUSAL_PHRASES = ["dont want", "don't want", "do not want", "dont wanna", "no thanks", "not now", "chai na", "chaina", "korbo na", "korte chai na", "lagbe na",
                    "dorkar nai", "dorkar nei", "na thak", "চাই না", "লাগবে না", "করবো না"]
 REFUSAL_SHORT_WORDS = {"no", "nope", "nah", "na", "not", "thak"}
 
