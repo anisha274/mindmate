@@ -37,6 +37,39 @@ LISTEN_INVITE = ("Of course. I'm here and I'm listening, take your time. "
 SKIP_TASK_REPLY = ("That's okay, we don't have to do that one. I'm here to listen. "
                    "Would you like to tell me what's on your mind?")
 
+SPACE_REPLY = ("That's okay. You don't have to talk right now, and I won't push. "
+               "I'll be right here whenever you want to come back. If things ever feel too heavy, "
+               "Kaan Pete Roi is there too: 09612-119911.")
+HEALTH_REPLY = ("I'm sorry you're not feeling well. If it's your body, please rest, drink some water, and see "
+                "a doctor or the ULAB medical centre if it doesn't get better soon. "
+                "Is something on your mind too, or is it mostly how your body feels?")
+FEELING_REPLIES = {
+    "sad": "I'm sorry you're feeling low. That's a heavy feeling to carry. Has something happened recently, "
+           "or has it been building up for a while?",
+    "lonely": "Feeling lonely is really hard, and many students feel it, even when they don't show it. "
+              "Is there anyone, even one person, you've felt a little close to lately?",
+    "sleep": "Not sleeping makes everything feel heavier. Is it your mind racing at night, or something else "
+             "keeping you awake? I can also give you a short wind-down exercise.",
+    "exam": "Exams and results can put so much pressure on you, and one result is not your whole worth. "
+            "Do you want to tell me what happened, or try something to calm down first?",
+    "worry": "That sounds like a lot of worry to carry. What is the main thing on your mind right now?",
+    "scared": "Feeling scared is exhausting. You can say it here, I'm listening. What is making you afraid?",
+    "crying": "It's okay to cry. It often means you've been holding a lot inside. I'm here with you. "
+              "Do you want to tell me what brought the tears?",
+    "angry": "It's okay to feel angry. It usually means something mattered to you. What happened?",
+    "tired": "You sound really worn out. Is it your body that's tired, or are you tired of everything going on?",
+    "family": "Problems at home can hurt in a special way, because home should feel safe. "
+              "What has been happening with your family?",
+    "breakup": "I'm sorry, a breakup can really hurt. How are you holding up?",
+}
+# used instead of saying the exact same thing twice in a row
+LISTENING_VARIANTS = [
+    "I hear you. Take your time, there's no rush. What feels hardest right now?",
+    "Thank you for sharing that with me. How long have you been feeling this way?",
+    "That sounds really hard. I'm still here with you. Would talking it through help, or something small to try?",
+    "I'm listening. Is there one thing that has been weighing on you most today?",
+]
+
 # "no / don't want" in English and Banglish, only used when the same task would be repeated
 REFUSAL = re.compile(r"\b(no|nope|nah|not|don'?t|do not|won'?t|na|chai na|chaina|korbo na|lagbe na)\b")
 
@@ -76,6 +109,22 @@ def _other_task(query: str, exclude_ids: set):
 
 
 def handle_message(session_id: str, text: str) -> ChatResponse:
+    """Reply to one message; never the exact same reply twice in a row (crisis replies are never changed)."""
+    r = _handle(session_id, text)
+    state = dm.state(session_id)
+    if not r.risk and r.task is None and r.reply == state.get("last_reply"):
+        i = state.get("variant_i", 0)
+        for k in range(len(LISTENING_VARIANTS)):
+            alt = LISTENING_VARIANTS[(i + k) % len(LISTENING_VARIANTS)]
+            if alt != r.reply:
+                state["variant_i"] = (i + k + 1) % len(LISTENING_VARIANTS)
+                r.reply = alt
+                break
+    state["last_reply"] = r.reply
+    return r
+
+
+def _handle(session_id: str, text: str) -> ChatResponse:
     text = (text or "").strip()
     if not text:
         return ChatResponse(reply=EMPTY_REPLY, need="unclear")
@@ -87,6 +136,12 @@ def handle_message(session_id: str, text: str) -> ChatResponse:
 
     state = dm.state(session_id)
     state["turns"] += 1
+
+    # 1b. "I don't want to talk" / "kotha bolte chai na" / "leave me alone": respect it, no questions
+    if DialogueManager.wants_space(text):
+        state["awaiting_answer"] = False
+        state.pop("pending_text", None)
+        return ChatResponse(reply=SPACE_REPLY, need="vent")
 
     # 2. is this the answer to our follow-up question?
     need = None
@@ -109,6 +164,15 @@ def handle_message(session_id: str, text: str) -> ChatResponse:
     # 3. otherwise: a clear English/Banglish request by rule, else the classifier
     if need is None:
         need = DialogueManager.rule_need(text) or _safe_predict(text)
+
+    # 3b. the body is unwell ("ami oshushtho", "I have a fever"): rest + doctor, never a guess
+    if DialogueManager.is_health(text) and need != "task":
+        return ChatResponse(reply=HEALTH_REPLY, need="vent")
+
+    # 3c. a clear Banglish feeling ("amar bhalo lage na"): a reply written for that feeling
+    feeling = DialogueManager.banglish_feeling(f"{context} {text}")
+    if feeling and need in ("unclear", "vent"):
+        return ChatResponse(reply=FEELING_REPLIES[feeling], need="vent")
 
     # 4. still unclear -> ask ONE short question (and remember what the student said)
     if dm.should_ask_follow_up(session_id, need):
@@ -144,5 +208,9 @@ def handle_message(session_id: str, text: str) -> ChatResponse:
     # "I just want someone to listen" has no topic to search for: invite them to share instead
     if need == "vent" and DialogueManager.is_listen_request(query):
         return ChatResponse(reply=LISTEN_INVITE, need="vent")
+
+    # "hmm", "ok", "yes": nothing to search for -> just listen (searching them found random answers)
+    if DialogueManager.content_words(query) == 0:
+        return ChatResponse(reply=LISTENING_FALLBACK, need=need)
 
     return ChatResponse(reply=_safe_retrieve(DialogueManager.topic_text(query), need), need=need)

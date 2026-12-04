@@ -97,3 +97,56 @@ def test_search_text_drops_the_talk_request_words():
     from safety.dialogue import DialogueManager as D
     assert D.topic_text("I want to talk about my exam results") == "I to about my exam results"
     assert D.topic_text("talk") == "talk"          # nothing left -> unchanged
+
+
+# ---- 4 Dec live-site report: "kotha bolte chai na", "fuck off", "oshushtho", same reply 4 times ----
+def test_not_wanting_to_talk_is_respected_and_not_a_crisis():
+    from app import pipeline
+    for i, t in enumerate(["Ami kotha bolte chai na", "I don't want to talk", "leave me alone", "Fuck off", "go away"]):
+        r = pipeline.handle_message(f"space-{i}", t)
+        assert r.reply == pipeline.SPACE_REPLY and not r.risk, t
+
+
+def test_crisis_still_wins_over_wanting_space():
+    from app import pipeline
+    for i, t in enumerate(["I don't want to talk, I want to die", "leave me alone, i want to kill myself"]):
+        assert pipeline.handle_message(f"space-crisis-{i}", t).risk, t
+
+
+def test_longer_messages_with_go_away_or_done_are_not_space_requests():
+    from safety.dialogue import DialogueManager as D
+    assert not D.wants_space("I want to go away from home, my parents fight")
+    assert not D.wants_space("I'm done with my exam, now what")
+
+
+def test_feeling_unwell_gets_the_health_reply():
+    from app import pipeline
+    for i, t in enumerate(["Ami oshushtho", "shorir kharap", "I have a fever"]):
+        assert pipeline.handle_message(f"health-{i}", t).reply == pipeline.HEALTH_REPLY, t
+    from safety.dialogue import DialogueManager as D
+    assert not D.is_health("baba jor kore biye dite chay")       # "jor kore" = by force, not fever
+
+
+def test_banglish_feelings_get_a_reply_for_that_feeling():
+    from app import pipeline
+    cases = {"Amar bhalo lage na": "sad", "ami eka lage, keu nai": "lonely", "ghum hoy na raate": "sleep"}
+    for i, (t, key) in enumerate(cases.items()):
+        assert pipeline.handle_message(f"feel-{i}", t).reply == pipeline.FEELING_REPLIES[key], t
+
+
+def test_feeling_plus_task_request_still_gives_a_task():
+    from app import pipeline
+    assert pipeline.handle_message("feel-task", "mon kharap, kichu korte dao").task is not None
+
+
+def test_never_the_same_reply_twice_in_a_row():
+    from app import pipeline
+    sid = "repeat-1"
+    replies = [pipeline.handle_message(sid, t).reply for t in ["I feel stressed", "hmm", "ok", "yes", "hmm", "ok"]]
+    assert all(a != b for a, b in zip(replies, replies[1:])), replies
+
+
+def test_hmm_and_ok_are_not_searched():
+    from safety.dialogue import DialogueManager as D
+    assert D.content_words("ok") == 0 and D.content_words("hmm") == 0
+    assert D.content_words("exam stress") == 2

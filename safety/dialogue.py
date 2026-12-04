@@ -67,6 +67,47 @@ LISTEN_FILLER = {"i", "i'm", "im", "just", "want", "wanna", "need", "someone", "
                  "একটু", "আমি", "আমার", "শুধু", "চাই", "বলতে", "কেউ"}
 
 
+# The student wants to stop or be left alone ("I don't want to talk", "kotha bolte chai na", "fuck off").
+# Checked BEFORE the vent rules: "I don't want to talk" contains "want to talk".
+SPACE_PHRASES = [
+    "dont want to talk", "don't want to talk", "do not want to talk", "dont wanna talk", "don't wanna talk",
+    "not want to talk", "dont feel like talking", "don't feel like talking", "not in the mood",
+    "leave me alone", "shut up", "stop talking", "fuck off", "fuck you", "f off", "piss off",
+    "kotha bolte chai na", "kotha bolte chaina", "kotha bolbo na", "kichu bolbo na", "kichu bolte chai na",
+    "kotha bolar ichha nai", "kotha bolar icche nai", "kotha bolte icche korche na", "kotha bolte ichha korche na",
+    "chup koro", "chup thako", "chup kor", "eka thakte dao", "amake eka thakte dao", "birokto koro na",
+    "biroktho koro na", "jao to",
+    "কথা বলতে চাই না", "কথা বলব না", "কিছু বলব না", "চুপ করো", "চুপ থাকো", "একা থাকতে দাও", "বিরক্ত করো না",
+]
+# only when they are (almost) the whole message: "go away" yes, "I want to go away from home" no
+SPACE_SHORT = ["go away", "get lost", "stop it", "stop", "bye", "bye bye", "goodbye", "good bye", "i'm done",
+               "im done", "enough", "thak", "thak thak", "jao", "bidae", "bhag"]
+
+# Banglish feelings -> a short caring reply written for that feeling (app/pipeline.py FEELING_REPLIES).
+# The counselor answers are English and match these feelings badly ("I feel scared" -> advice about a husband).
+BANGLISH_FEELINGS = [
+    ("sad", ["bhalo lage na", "valo lage na", "bhalo lagche na", "valo lagche na", "bhalo nei", "valo nei", "bhalo nai",
+             "valo nai", "mon kharap", "mon valo nei", "mon bhalo nei", "kharap lagche", "kharap lage", "ভালো লাগে না",
+             "ভালো লাগছে না", "মন খারাপ"]),
+    ("lonely", ["eka lage", "eka lagche", "ekla lage", "eka eka", "keu nai", "keu nei", "একা লাগে"]),
+    ("sleep", ["ghum hoy na", "ghum hocche na", "ghumate pari na", "ghum ashe na", "ঘুম হয় না"]),
+    ("exam", ["porikkha", "porikha", "exam kharap", "result kharap", "fail korsi", "fail korechi", "পরীক্ষা"]),
+    ("worry", ["chinta", "tension", "dushchinta", "চিন্তা", "টেনশন"]),
+    ("scared", ["voy", "bhoy", "voy lage", "bhoy lage", "ভয়"]),
+    ("crying", ["kanna", "kanna pay", "kanna pacche", "কান্না"]),
+    ("angry", ["rag", "raag", "rag lage", "রাগ"]),
+    ("tired", ["klanto", "klanti", "ক্লান্ত"]),
+    ("family", ["baba ma", "ma baba", "abbu ammu", "ammu abbu", "family te", "barite", "বাবা মা"]),
+    ("breakup", ["breakup", "break up", "chere geche", "chere dise"]),
+]
+
+# Body, not mind: a gentle reply that points to a doctor; we never guess an illness.
+HEALTH_PHRASES = ["oshushtho", "oshustho", "osustho", "asustho", "osusto", "oshusto", "asusto", "shorir kharap",
+                  "sorir kharap", "shorir valo na", "jor hoyeche", "jor ashche", "jor esheche", "matha betha", "matha ghurche",
+                  "pet betha", "i am sick", "i'm sick", "im sick", "feeling sick", "i have a fever", "fever",
+                  "headache", "অসুস্থ", "শরীর খারাপ", "জ্বর", "মাথা ব্যথা"]
+
+
 def _has(t: str, phrases) -> bool:
     """Whole-word match for Latin script, plain substring for Bangla script."""
     for p in phrases:
@@ -133,6 +174,32 @@ class DialogueManager:
         if _has(t, RULE_TASK):
             return "task"
         return None
+
+    @staticmethod
+    def wants_space(text: str) -> bool:
+        """'I don't want to talk', 'kotha bolte chai na', 'leave me alone', 'fuck off', 'bye'."""
+        t = _norm(text)
+        return _has(t, SPACE_PHRASES) or (len(t.split()) <= 3 and _has(t, SPACE_SHORT))
+
+    @staticmethod
+    def is_health(text: str) -> bool:
+        """'ami oshushtho', 'shorir kharap', 'I have a fever': the body is unwell."""
+        return _has(_norm(text), HEALTH_PHRASES)
+
+    @staticmethod
+    def banglish_feeling(text: str) -> Optional[str]:
+        """'amar bhalo lage na' -> 'sad', 'ghum hoy na' -> 'sleep'; None if no Banglish feeling."""
+        t = _norm(text)
+        return next((key for key, phrases in BANGLISH_FEELINGS if _has(t, phrases)), None)
+
+    @staticmethod
+    def content_words(text: str) -> int:
+        """How many topic words the message has ('hmm', 'ok', 'yes' have none)."""
+        from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+        skip = ENGLISH_STOP_WORDS | LISTEN_FILLER | LISTEN_WORDS | {"hmm", "hm", "ok", "okay", "yes", "yeah",
+                                                                  "ya", "yep", "haa", "ha", "hmm", "accha", "thik"}
+        words = [w.strip(".,!?;:'\"()।") for w in _norm(text).split()]
+        return sum(1 for w in words if len(w) > 1 and w not in skip)
 
     @staticmethod
     def topic_text(text: str) -> str:
