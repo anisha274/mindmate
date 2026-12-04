@@ -36,8 +36,8 @@ def test_context_is_used_only_once(monkeypatch):
     monkeypatch.setattr(pipeline, "predict_need", lambda t: ("advice", 0.9) if "tips" in t else ("unclear", 0.0))
     monkeypatch.setattr(pipeline, "retrieve",
                         lambda text, need="advice": seen.append(text) or {"reply": "ok", "score": 1.0, "source_id": "x"})
-    handle_message("ctx3", "I miss my family so much")
+    handle_message("ctx3", "My roommate is rude and loud")
     handle_message("ctx3", "just listen")
     handle_message("ctx3", "any tips for sleeping better")
-    assert "miss my family" in seen[0]
-    assert "miss my family" not in seen[1]   # later messages are searched on their own
+    assert "roommate" in seen[0]
+    assert "roommate" not in seen[1]         # later messages are searched on their own

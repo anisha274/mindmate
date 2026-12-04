@@ -150,3 +150,47 @@ def test_hmm_and_ok_are_not_searched():
     from safety.dialogue import DialogueManager as D
     assert D.content_words("ok") == 0 and D.content_words("hmm") == 0
     assert D.content_words("exam stress") == 2
+
+
+# ---- 4 Dec English check: ordinary sadness opened the crisis box ----
+def test_sad_but_not_risky_gets_a_safety_question_not_the_help_box():
+    from app import pipeline
+    r = pipeline.handle_message("chk-1", "I failed my midterm and I feel like a failure")
+    assert r.reply == pipeline.CHECK_IN_REPLY and not r.risk
+    r = pipeline.handle_message("chk-1", "no")
+    assert r.reply == pipeline.CHECK_IN_NO_REPLY and not r.risk
+
+
+def test_yes_or_sometimes_to_the_safety_question_opens_the_help_box():
+    from app import pipeline
+    for i, ans in enumerate(["yes", "sometimes", "maybe", "ha"]):
+        sid = f"chk-yes-{i}"
+        assert pipeline.handle_message(sid, "I feel so lonely at university, I have no friends here").reply == pipeline.CHECK_IN_REPLY
+        assert pipeline.handle_message(sid, ans).risk, ans
+
+
+def test_clear_crisis_still_opens_the_help_box_at_once():
+    from app import pipeline
+    for i, t in enumerate(["I want to end my life", "ami morte chai", "I don't know why I should keep living"]):
+        assert pipeline.handle_message(f"chk-crisis-{i}", t).risk, t
+
+
+def test_english_feelings_that_searched_badly_get_written_replies():
+    from app import pipeline
+    cases = {"I broke up with my girlfriend last week": "breakup", "I miss my home and family": "homesick",
+             "I feel really sad today": "sad", "nobody understands me": "lonely"}
+    for i, (t, key) in enumerate(cases.items()):
+        assert pipeline.handle_message(f"en-feel-{i}", t).reply == pipeline.FEELING_REPLIES[key], t
+
+
+def test_i_dont_know_alone_is_not_a_safety_question():
+    from safety.crisis import crisis_level
+    assert crisis_level("I don't know") is None
+
+
+def test_thanks_and_some_advice():
+    from app import pipeline
+    assert pipeline.handle_message("thx-1", "thanks").reply == pipeline.THANKS_REPLY
+    from safety.dialogue import DialogueManager as D
+    assert D.rule_need("can you give me some advice") == "advice"
+    assert not D.is_thanks("thanks but I still feel bad about my exam results today")

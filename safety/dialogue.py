@@ -43,7 +43,8 @@ RULE_VENT = ["just listen", "listen to me", "just want to talk", "want to talk",
              "need to vent", "shudhu shuno", "amar kotha shuno", "kotha bolte chai", "kotha bolbo",
              "ami bolte chai", "শুধু শোনো", "কথা বলতে চাই"]
 RULE_ADVICE = ["poramorsho", "poramarsho", "ki korbo", "ki kora uchit", "kivabe", "upay", "what should i do",
-               "any advice", "give me advice", "some tips", "পরামর্শ", "কি করবো"]
+               "any advice", "give me advice", "some tips", "some advice", "need advice", "advice please",
+               "advise me", "give me some advice", "can you advise", "suggest me", "any suggestions", "পরামর্শ", "কি করবো"]
 RULE_TASK = ["kichu korte dao", "kichu ekta korte", "kaj dao", "ekta kaj", "something to do", "give me a task",
              "something else to do", "something else please", "another one", "another task", "another exercise",
              "onno kichu dao", "arekta dao",
@@ -98,8 +99,27 @@ BANGLISH_FEELINGS = [
     ("angry", ["rag", "raag", "rag lage", "রাগ"]),
     ("tired", ["klanto", "klanti", "ক্লান্ত"]),
     ("family", ["baba ma", "ma baba", "abbu ammu", "ammu abbu", "family te", "barite", "বাবা মা"]),
-    ("breakup", ["breakup", "break up", "chere geche", "chere dise"]),
+    ("breakup", ["breakup", "break up", "chere geche", "chere dise", "broke up", "broken up", "dumped me"]),
+    ("homesick", ["miss my home", "miss home", "homesick", "home sick", "miss my family", "miss my parents",
+                  "barir jonno mon kharap", "bari miss", "barir kotha mone pore"]),
 ]
+# English feelings where the counselor search answered badly (checked on the live site, 4 Dec)
+_EN = {"sad": ["i feel sad", "feeling sad", "feel so sad", "really sad", "i feel down", "feeling down",
+               "i feel low", "feeling low"],
+       "lonely": ["lonely", "no friends", "nobody to talk to", "nobody understands me", "no one understands me"]}
+for _key, _phrases in BANGLISH_FEELINGS:
+    _phrases.extend(_EN.get(_key, []))
+# "homesick" must win over "sad" ("barir jonno mon kharap"), so it is checked first
+BANGLISH_FEELINGS.sort(key=lambda kv: kv[0] != "homesick")
+
+THANKS_PHRASES = ["thanks", "thank you", "thank u", "thx", "ty", "dhonnobad", "dhonnobaad", "thanks a lot",
+                  "ধন্যবাদ"]
+
+# answers to "are you having thoughts of hurting yourself?" (maybe / sometimes count as yes: safety first)
+SAFETY_YES = ["yes", "yeah", "yep", "ya", "yup", "ha", "haa", "hya", "hae", "ji", "maybe", "sometimes", "kind of",
+              "kinda", "i think so", "a little", "a bit", "mone hoy", "kokhono kokhono", "majhe majhe", "হ্যাঁ", "হ্যা"]
+SAFETY_NO = ["no", "nope", "nah", "not really", "na", "nai", "never", "not like that", "im safe", "i'm safe",
+             "i am safe", "no no", "na na", "না", "নাহ"]
 
 # Body, not mind: a gentle reply that points to a doctor; we never guess an illness.
 HEALTH_PHRASES = ["oshushtho", "oshustho", "osustho", "asustho", "osusto", "oshusto", "asusto", "shorir kharap",
@@ -191,6 +211,22 @@ class DialogueManager:
         """'amar bhalo lage na' -> 'sad', 'ghum hoy na' -> 'sleep'; None if no Banglish feeling."""
         t = _norm(text)
         return next((key for key, phrases in BANGLISH_FEELINGS if _has(t, phrases)), None)
+
+    @staticmethod
+    def is_thanks(text: str) -> bool:
+        """A short thank-you ('thanks', 'dhonnobad'), not 'thanks but I still feel bad about my exam'."""
+        t = _norm(text)
+        return len(t.split()) <= 4 and _has(t, THANKS_PHRASES)
+
+    @staticmethod
+    def safety_answer(text: str) -> Optional[str]:
+        """'yes' / 'no' / None for the answer to the safety question. Yes wins when both appear."""
+        t = _norm(text)
+        if _has(t, SAFETY_YES):
+            return "yes"
+        if _has(t, SAFETY_NO):
+            return "no"
+        return None
 
     @staticmethod
     def content_words(text: str) -> int:

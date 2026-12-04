@@ -21,7 +21,7 @@ import logging
 import re
 
 from shared.contract import ChatResponse, Task, NEEDS
-from safety.crisis import check_crisis, crisis_reply
+from safety.crisis import crisis_level, crisis_reply
 from safety.dialogue import DialogueManager, FOLLOW_UP, TASKS
 from data.src.need_classifier import predict_need
 from retrieval.src.retrieve import retrieve
@@ -37,6 +37,12 @@ LISTEN_INVITE = ("Of course. I'm here and I'm listening, take your time. "
 SKIP_TASK_REPLY = ("That's okay, we don't have to do that one. I'm here to listen. "
                    "Would you like to tell me what's on your mind?")
 
+CHECK_IN_REPLY = ("That sounds really heavy, and I'm glad you told me. I want to ask you directly, because it "
+                  "matters: are you having any thoughts of hurting yourself or ending your life? If you are, "
+                  "Kaan Pete Roi (09612-119911) is there to talk right now.")
+THANKS_REPLY = ("You're welcome. I'm glad you talked to me. I'm here anytime you want to come back.")
+CHECK_IN_NO_REPLY = ("Thank you for telling me, I'm glad. Then let's look at what's making things hard. "
+                     "What has been going on?")
 SPACE_REPLY = ("That's okay. You don't have to talk right now, and I won't push. "
                "I'll be right here whenever you want to come back. If things ever feel too heavy, "
                "Kaan Pete Roi is there too: 09612-119911.")
@@ -61,6 +67,8 @@ FEELING_REPLIES = {
     "family": "Problems at home can hurt in a special way, because home should feel safe. "
               "What has been happening with your family?",
     "breakup": "I'm sorry, a breakup can really hurt. How are you holding up?",
+    "homesick": "Missing home can hurt a lot, especially when everything here still feels new. "
+                "What do you miss most? Sometimes a short call home helps more than we expect.",
 }
 # used instead of saying the exact same thing twice in a row
 LISTENING_VARIANTS = [
@@ -129,13 +137,33 @@ def _handle(session_id: str, text: str) -> ChatResponse:
     if not text:
         return ChatResponse(reply=EMPTY_REPLY, need="unclear")
 
-    # 1. crisis check always first: if it fires, helplines and nothing else
-    if check_crisis(text):
-        c = crisis_reply()
-        return ChatResponse(reply=c["reply"], risk=True, need="unclear", services=c.get("services", []))
-
     state = dm.state(session_id)
     state["turns"] += 1
+
+    # 1. crisis check always first: if it fires, helplines and nothing else
+    level = crisis_level(text)
+    safety_q = state.pop("safety_check", False)          # did we just ask "are you having thoughts...?"
+    if safety_q and level is None:
+        ans = DialogueManager.safety_answer(text)
+        if ans == "yes":
+            level = "crisis"
+        elif ans == "no":
+            return ChatResponse(reply=CHECK_IN_NO_REPLY, need="vent")
+    if level == "crisis":
+        c = crisis_reply()
+        return ChatResponse(reply=c["reply"], risk=True, need="unclear", services=c.get("services", []))
+    if level == "check":
+        if safety_q:                       # asked already and still worrying: give the help box
+            c = crisis_reply()
+            return ChatResponse(reply=c["reply"], risk=True, need="unclear", services=c.get("services", []))
+        state["safety_check"] = True
+        return ChatResponse(reply=CHECK_IN_REPLY, need="unclear")
+
+    # 1a. a short "thanks" / "dhonnobad"
+    if DialogueManager.is_thanks(text):
+        state["awaiting_answer"] = False
+        state.pop("pending_text", None)
+        return ChatResponse(reply=THANKS_REPLY, need="vent")
 
     # 1b. "I don't want to talk" / "kotha bolte chai na" / "leave me alone": respect it, no questions
     if DialogueManager.wants_space(text):
@@ -172,7 +200,13 @@ def _handle(session_id: str, text: str) -> ChatResponse:
     # 3c. a clear Banglish feeling ("amar bhalo lage na"): a reply written for that feeling
     feeling = DialogueManager.banglish_feeling(f"{context} {text}")
     if feeling and need in ("unclear", "vent"):
+        state["feeling_text"] = text      # remembered for the next message ("something to do" -> a task for it)
         return ChatResponse(reply=FEELING_REPLIES[feeling], need="vent")
+    # the message right after a feeling reply keeps that feeling as context
+    if not context:
+        context = state.pop("feeling_text", "")
+    else:
+        state.pop("feeling_text", None)
 
     # 4. still unclear -> ask ONE short question (and remember what the student said)
     if dm.should_ask_follow_up(session_id, need):
