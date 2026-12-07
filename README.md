@@ -3,6 +3,9 @@
 **A chat companion that listens, guides and refers university students who feel low.**
 NLP course project · Department of CSE, ULAB · 2026
 
+### 👉 Try it live: **[mindmate-d8wz.onrender.com](https://mindmate-d8wz.onrender.com)**
+<sub>Hosted on Render's free plan: if nobody has used it for a while, the first load can take about a minute while the server wakes up.</sub>
+
 MindMate is a web chat with a Siri-style animated orb. A student types how they feel; MindMate
 checks for crisis first, works out what the student needs right now (**someone to listen**, **advice**, or
 **a small task to do now**), and replies using real counselor answers. The reply pops up as a text bubble and is
