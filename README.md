@@ -113,12 +113,12 @@ Every merge into `main` redeploys it automatically. The free plan sleeps after 1
 
 ## Team
 
-| Member | Name | ID | Role | Branch | Guide |
-|---|---|---|---|---|---|
-| 1 | Ambia Khatun Bindu | 233014148 | Datasets + need classifier | `m1-data` | [guide](team/member1-ambia-data.md) |
-| 2 | Nusrat Ahmed Niva | 233014217 | Retrieval engine | `m2-retrieval` | [guide](team/member2-niva-retrieval.md) |
-| 3 | Umme Mehajabin Anisha | 233014020 | Safety, dialogue, task bank, deployment (Render) | `m3-safety` | [guide](team/member3-anisha-safety.md) |
-| 4 | Mahdia Hossain | 233014123 | Web app, API | `m4-app` | [guide](team/member4-mahdia-app.md) |
+| Member | Name | Role | Branch | Guide |
+|---|---|---|---|---|
+| 1 | Ambia Khatun Bindu | Datasets + need classifier | `m1-data` | [guide](team/member1-ambia-data.md) |
+| 2 | Nusrat Ahmed Niva | Retrieval engine | `m2-retrieval` | [guide](team/member2-niva-retrieval.md) |
+| 3 | Umme Mehajabin Anisha | Safety, dialogue, task bank, deployment (Render) | `m3-safety` | [guide](team/member3-anisha-safety.md) |
+| 4 | Mahdia Hossain | Web app, API | `m4-app` | [guide](team/member4-mahdia-app.md) |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and pull-request rules.
 

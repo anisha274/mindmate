@@ -1,4 +1,4 @@
-# Member 3: Umme Mehajabin Anisha (233014020)
+# Member 3: Umme Mehajabin Anisha
 ## Role: Safety, dialogue logic and task bank
 
 **Your branch:** `m3-safety` &nbsp;·&nbsp; **Your folder:** `safety/` &nbsp;·&nbsp; **Commit tag:** `m3:`

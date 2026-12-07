@@ -1,12 +1,12 @@
 # How we work
 
 ## Team and ownership
-| Member | Name | ID | Role | Folder | Branch | Your guide |
-|---|---|---|---|---|---|---|
-| 1 | Ambia Khatun Bindu | 233014148 | Datasets + need classifier | `data/` | `m1-data` | [team/member1-ambia-data.md](team/member1-ambia-data.md) |
-| 2 | Nusrat Ahmed Niva | 233014217 | Retrieval engine | `retrieval/` | `m2-retrieval` | [team/member2-niva-retrieval.md](team/member2-niva-retrieval.md) |
-| 3 | Umme Mehajabin Anisha | 233014020 | Safety, dialogue, task bank, deployment (Render) | `safety/` | `m3-safety` | [team/member3-anisha-safety.md](team/member3-anisha-safety.md) |
-| 4 | Mahdia Hossain | 233014123 | Web app, API | `app/` | `m4-app` | [team/member4-mahdia-app.md](team/member4-mahdia-app.md) |
+| Member | Name | Role | Folder | Branch | Your guide |
+|---|---|---|---|---|---|
+| 1 | Ambia Khatun Bindu | Datasets + need classifier | `data/` | `m1-data` | [team/member1-ambia-data.md](team/member1-ambia-data.md) |
+| 2 | Nusrat Ahmed Niva | Retrieval engine | `retrieval/` | `m2-retrieval` | [team/member2-niva-retrieval.md](team/member2-niva-retrieval.md) |
+| 3 | Umme Mehajabin Anisha | Safety, dialogue, task bank, deployment (Render) | `safety/` | `m3-safety` | [team/member3-anisha-safety.md](team/member3-anisha-safety.md) |
+| 4 | Mahdia Hossain | Web app, API | `app/` | `m4-app` | [team/member4-mahdia-app.md](team/member4-mahdia-app.md) |
 
 Shared files: `shared/contract.py` (**ask the group before changing**), `docs/`, `README.md`, `requirements.txt` (tell the group when you add a package).
 
