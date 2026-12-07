@@ -1,4 +1,4 @@
-# Member 1: Ambia Khatun Bindu (233014148)
+# Member 1: Ambia Khatun Bindu
 ## Role: Datasets + need classifier
 
 **Your branch:** `m1-data` &nbsp;·&nbsp; **Your folder:** `data/` &nbsp;·&nbsp; **Commit tag:** `m1:`

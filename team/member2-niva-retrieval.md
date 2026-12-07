@@ -1,4 +1,4 @@
-# Member 2: Nusrat Ahmed Niva (233014217)
+# Member 2: Nusrat Ahmed Niva
 ## Role: Retrieval engine (find the best counselor answer)
 
 **Your branch:** `m2-retrieval` &nbsp;·&nbsp; **Your folder:** `retrieval/` &nbsp;·&nbsp; **Commit tag:** `m2:`
